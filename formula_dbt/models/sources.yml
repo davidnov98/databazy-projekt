@@ -1,0 +1,11 @@
+version: 1
+
+sources:
+  - name: bronze
+    schema: bronze
+    tables:
+      - name: circuits
+      - name: constructors
+      - name: drivers
+      - name: races
+      - name: results
