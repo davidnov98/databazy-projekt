@@ -1,0 +1,1 @@
+psql -h localhost -U postgres -d formula_dbt -f .\1_ingestion.sql
