@@ -43,7 +43,18 @@ CREATE TABLE bronze.drivers (
     _source_file TEXT DEFAULT 'drivers.csv',
     _loaded_at TIMESTAMPTZ DEFAULT now()
 );
- 
+CREATE TABLE bronze.seasons (
+    year INT,
+    url VARCHAR(255),
+    _source_file TEXT DEFAULT 'seasons.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+CREATE TABLE bronze.status (
+    statusId INT,
+    status VARCHAR(50),
+    _source_file TEXT DEFAULT 'status.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
 CREATE TABLE bronze.races (
     raceId INT,
     year INT,
@@ -81,9 +92,92 @@ CREATE TABLE bronze.results (
     _source_file TEXT DEFAULT 'results.csv',
     _loaded_at TIMESTAMPTZ DEFAULT now()
 );
+CREATE TABLE bronze.qualifying (
+    qualifyId INT,
+    raceId INT,
+    driverId INT,
+    constructorId INT,
+    number INT,
+    position INT,
+    q1 VARCHAR(15),
+    q2 VARCHAR(15),
+    q3 VARCHAR(15),
  
+    _source_file TEXT DEFAULT 'qualifying.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+ 
+CREATE TABLE bronze.lap_times (
+    raceId INT,
+    driverId INT,
+    lap INT,
+    position INT,
+    time VARCHAR(15),
+    milliseconds INT,
+ 
+    _source_file TEXT DEFAULT 'lap_times.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+ 
+CREATE TABLE bronze.pit_stops (
+    raceId INT,
+    driverId INT,
+    stop INT,
+    lap INT,
+    time TIME,
+    duration VARCHAR(20),
+    milliseconds INT,
+ 
+    _source_file TEXT DEFAULT 'pit_stops.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+ 
+CREATE TABLE bronze.driver_standings (
+    driverStandingsId INT,
+    raceId INT,
+    driverId INT,
+    points NUMERIC(8,2),
+    position INT,
+    positionText VARCHAR(10),
+    wins INT,
+ 
+    _source_file TEXT DEFAULT 'driver_standings.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+ 
+CREATE TABLE bronze.constructor_standings (
+    constructorStandingsId INT,
+    raceId INT,
+    constructorId INT,
+    points NUMERIC(8,2),
+    position INT,
+    positionText VARCHAR(10),
+    wins INT,
+ 
+    _source_file TEXT DEFAULT 'constructor_standings.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+ 
+CREATE TABLE bronze.constructor_results (
+    constructorResultsId INT,
+    raceId INT,
+    constructorId INT,
+    points NUMERIC(8,2),
+    status VARCHAR(10),
+ 
+    _source_file TEXT DEFAULT 'constructor_results.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
 \copy bronze.circuits (circuitId, circuitRef, name, location, country, lat, lng, alt, url) FROM './data/circuits.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
 \copy bronze.constructors (constructorId, constructorRef, name, nationality, url) FROM './data/constructors.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
 \copy bronze.drivers (driverId, driverRef, number, code, forename, surname, dob, nationality, url) FROM './data/drivers.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.seasons (year, url) FROM './data/seasons.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.status (statusId, status) FROM './data/status.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
 \copy bronze.races (raceId, year, round, circuitId, name, date, time, url) FROM './data/races.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
 \copy bronze.results (resultId, raceId, driverId, constructorId, number, grid, position, positionText, positionOrder, points, laps, time, milliseconds, fastestLap, rank, fastestLapTime, fastestLapSpeed, statusId) FROM './data/results.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.qualifying (qualifyId, raceId, driverId, constructorId, number, position, q1, q2, q3) FROM './data/qualifying.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.lap_times (raceId, driverId, lap, position, time, milliseconds) FROM './data/lap_times.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.pit_stops (raceId, driverId, stop, lap, time, duration, milliseconds) FROM './data/pit_stops.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.driver_standings (driverStandingsId, raceId, driverId, points, position, positionText, wins) FROM './data/driver_standings.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.constructor_standings (constructorStandingsId, raceId, constructorId, points, position, positionText, wins) FROM './data/constructor_standings.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+\copy bronze.constructor_results (constructorResultsId, raceId, constructorId, points, status) FROM './data/constructor_results.csv' WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');

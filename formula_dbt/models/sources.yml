@@ -5,7 +5,28 @@ sources:
     schema: bronze
     tables:
       - name: circuits
+        description: "Závodné okruhy"
       - name: constructors
+        description: "konštruktéri F1"
       - name: drivers
+        description: "Jazdci"
+      - name: seasons
+        description: "Sezóny F1"
+      - name: status
+        description: "Tabuľka stavov stavov"
       - name: races
+        description: "Preteky"
       - name: results
+        description: "Výsledky pretekov"
+      - name: qualifying
+        description: "Výsledky kvalifikácie"
+      - name: lap_times
+        description: "Časy jednotlivých kôl"
+      - name: pit_stops
+        description: "Pit zastávky"
+      - name: driver_standings
+        description: "Poradie jazdcov po pretekoch"
+      - name: constructor_standings
+        description: "Poradie konštruktérov po pretekoch"
+      - name: constructor_results
+        description: "Body konštruktérov v pretekoch"
