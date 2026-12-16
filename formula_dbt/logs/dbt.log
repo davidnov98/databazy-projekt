@@ -1,0 +1,413 @@
+[0m14:55:15.406475 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000015779CD3E60>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577E40C950>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577E298860>]}
+
+
+============================== 14:55:15.410488 | 7ca1341b-9bd9-4340-8cc6-a47819dbbfe6 ==============================
+[0m14:55:15.410488 [info ] [MainThread]: Running with dbt=1.13.0-b1
+[0m14:55:15.411495 [debug] [MainThread]: running dbt with arguments {'maximum_seed_size_mib': '1', 'no_print': 'None', 'static_parser': 'True', 'target_path': 'None', 'version_check': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'printer_width': '80', 'write_json': 'True', 'introspect': 'True', 'log_cache_events': 'False', 'empty': 'False', 'cache_selected_only': 'False', 'log_format': 'default', 'debug': 'False', 'fail_fast': 'False', 'partial_parse': 'True', 'send_anonymous_usage_stats': 'True', 'quiet': 'False', 'warn_error': 'None', 'profiles_dir': 'C:\\Users\\Shadow\\.dbt', 'use_colors': 'True', 'hints_enabled': 'True', 'invocation_command': 'dbt build', 'use_experimental_parser': 'False', 'indirect_selection': 'eager', 'log_path': 'C:\\Users\\Shadow\\repos\\skola\\databazove-systemy\\projekt\\formula_dbt\\logs'}
+[0m14:55:15.412494 [debug] [MainThread]: Tracking: tracking
+[0m14:55:15.608819 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'project_id', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577E7E7FB0>]}
+[0m14:55:15.678078 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'adapter_info', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577E480470>]}
+[0m14:55:15.679082 [info ] [MainThread]: Registered adapter: postgres=1.11.0
+[0m14:55:15.943949 [debug] [MainThread]: checksum: ee6146bb6f7477a85e9620e11e9b0558b9de5c36f8813e6561d16b9a66d45cce, vars: {}, profile: formula_dbt, target: dev, version: 1.13.0b1
+[0m14:55:16.171167 [debug] [MainThread]: Partial parsing enabled: 0 files deleted, 0 files added, 0 files changed.
+[0m14:55:16.171167 [debug] [MainThread]: Nothing changed, skipping partial parsing.
+[0m14:55:16.171167 [debug] [MainThread]: Partial parsing enabled, no changes found, skipping parsing
+[0m14:55:16.176678 [warn ] [MainThread]: [[33mWARNING[0m]: Configuration paths exist in your dbt_project.yml file which do not apply to any resources.
+There are 2 unused configuration paths:
+- models.formula_dbt.reporting
+- models.formula_dbt.marts
+[0m14:55:16.181587 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'load_project', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577E81D520>]}
+[0m14:55:16.318739 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\manifest.json
+[0m14:55:16.323496 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\semantic_manifest.json
+[0m14:55:16.356671 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\osi_document.json
+[0m14:55:16.388492 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'resource_counts', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577EAF5BB0>]}
+[0m14:55:16.388492 [info ] [MainThread]: Found 1 analysis, 5 models, 5 sources, 478 macros
+[0m14:55:16.390998 [info ] [MainThread]: 
+[0m14:55:16.392006 [info ] [MainThread]: Concurrency: 1 threads (target='dev')
+[0m14:55:16.392006 [info ] [MainThread]: 
+[0m14:55:16.393004 [debug] [MainThread]: Acquiring new postgres connection 'master'
+[0m14:55:16.396511 [debug] [ThreadPool]: Acquiring new postgres connection 'list_formula_dbt'
+[0m14:55:16.731323 [debug] [ThreadPool]: Using postgres connection "list_formula_dbt"
+[0m14:55:16.731323 [debug] [ThreadPool]: On list_formula_dbt: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "connection_name": "list_formula_dbt"} */
+
+    select distinct nspname from pg_namespace
+  
+[0m14:55:16.732323 [debug] [ThreadPool]: Opening a new connection, currently in state init
+[0m14:55:16.785743 [debug] [ThreadPool]: SQL status: SELECT 6 in 0.054 seconds
+[0m14:55:16.788256 [debug] [ThreadPool]: On list_formula_dbt: Close
+[0m14:55:16.789255 [debug] [ThreadPool]: Acquiring new postgres connection 'list_formula_dbt_dbt_silver'
+[0m14:55:16.794670 [debug] [ThreadPool]: Using postgres connection "list_formula_dbt_dbt_silver"
+[0m14:55:16.795670 [debug] [ThreadPool]: On list_formula_dbt_dbt_silver: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "connection_name": "list_formula_dbt_dbt_silver"} */
+select
+      'formula_dbt' as database,
+      tablename as name,
+      schemaname as schema,
+      'table' as type
+    from pg_tables
+    where schemaname ilike 'dbt_silver'
+    union all
+    select
+      'formula_dbt' as database,
+      viewname as name,
+      schemaname as schema,
+      'view' as type
+    from pg_views
+    where schemaname ilike 'dbt_silver'
+    union all
+    select
+      'formula_dbt' as database,
+      matviewname as name,
+      schemaname as schema,
+      'materialized_view' as type
+    from pg_matviews
+    where schemaname ilike 'dbt_silver'
+    union all
+    select distinct
+     'formula_dbt' as database,
+     proname as name,
+     ns.nspname as schema,
+     'function' as type
+    from pg_proc
+     join pg_namespace as ns on pronamespace = ns.oid
+    where ns.nspname ilike 'dbt_silver'
+  
+[0m14:55:16.795670 [debug] [ThreadPool]: Opening a new connection, currently in state init
+[0m14:55:16.843753 [debug] [ThreadPool]: SQL status: SELECT 5 in 0.048 seconds
+[0m14:55:16.845754 [debug] [ThreadPool]: On list_formula_dbt_dbt_silver: ROLLBACK
+[0m14:55:16.846760 [debug] [ThreadPool]: On list_formula_dbt_dbt_silver: Close
+[0m14:55:16.851282 [debug] [MainThread]: Using postgres connection "master"
+[0m14:55:16.851282 [debug] [MainThread]: On master: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "connection_name": "master"} */
+select distinct
+        dependent_namespace.nspname as dependent_schema,
+        dependent_class.relname as dependent_name,
+        referenced_namespace.nspname as referenced_schema,
+        referenced_class.relname as referenced_name
+
+    -- Query for views: views are entries in pg_class with an entry in pg_rewrite, but we avoid
+    -- a seq scan on pg_rewrite by leveraging the fact there is an "internal" row in pg_depend for
+    -- the view...
+    from pg_class as dependent_class
+    join pg_namespace as dependent_namespace on dependent_namespace.oid = dependent_class.relnamespace
+    join pg_depend as dependent_depend on dependent_depend.refobjid = dependent_class.oid
+        and dependent_depend.classid = 'pg_rewrite'::regclass
+        and dependent_depend.refclassid = 'pg_class'::regclass
+        and dependent_depend.deptype = 'i'
+
+    -- ... and via pg_depend (that has a row per column, hence the need for "distinct" above, and
+    -- making sure to exclude the internal row to avoid a view appearing to depend on itself)...
+    join pg_depend as joining_depend on joining_depend.objid = dependent_depend.objid
+        and joining_depend.classid = 'pg_rewrite'::regclass
+        and joining_depend.refclassid = 'pg_class'::regclass
+        and joining_depend.refobjid != dependent_depend.refobjid
+
+    -- ... we can find the tables they query from in pg_class, but excluding system tables. Note we
+    -- don't need need to exclude _dependent_ system tables, because they only query from other
+    -- system tables, and so are automatically excluded by excluding _referenced_ system tables
+    join pg_class as referenced_class on referenced_class.oid = joining_depend.refobjid
+    join pg_namespace as referenced_namespace on referenced_namespace.oid = referenced_class.relnamespace
+        and referenced_namespace.nspname != 'information_schema'
+        and referenced_namespace.nspname not like 'pg\_%'
+
+    order by
+        dependent_schema, dependent_name, referenced_schema, referenced_name;
+[0m14:55:16.851282 [debug] [MainThread]: Opening a new connection, currently in state init
+[0m14:55:16.898627 [debug] [MainThread]: SQL status: SELECT 5 in 0.048 seconds
+[0m14:55:16.901135 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'runnable_timing', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577E885670>]}
+[0m14:55:16.901135 [debug] [MainThread]: On master: ROLLBACK
+[0m14:55:16.902136 [debug] [MainThread]: On master: COMMIT
+[0m14:55:16.902136 [debug] [MainThread]: Using postgres connection "master"
+[0m14:55:16.902136 [debug] [MainThread]: On master: COMMIT
+[0m14:55:16.903228 [debug] [MainThread]: SQL status: COMMIT in 0.000 seconds
+[0m14:55:16.903228 [debug] [MainThread]: On master: Close
+[0m14:55:16.908228 [debug] [Thread-1 (]: Began running node model.formula_dbt.stg_circuits
+[0m14:55:16.908228 [info ] [Thread-1 (]: 1 of 5 START sql view model dbt_silver.stg_circuits ............................ [RUN]
+[0m14:55:16.909227 [debug] [Thread-1 (]: Acquiring new postgres connection 'model.formula_dbt.stg_circuits'
+[0m14:55:16.909227 [debug] [Thread-1 (]: Began compiling node model.formula_dbt.stg_circuits
+[0m14:55:16.915244 [debug] [Thread-1 (]: Writing injected SQL for node "model.formula_dbt.stg_circuits"
+[0m14:55:16.916747 [debug] [Thread-1 (]: Began executing node model.formula_dbt.stg_circuits
+[0m14:55:16.950125 [debug] [Thread-1 (]: Writing runtime sql for node "model.formula_dbt.stg_circuits"
+[0m14:55:16.952132 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_circuits"
+[0m14:55:16.952132 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_circuits"} */
+
+  create view "formula_dbt"."dbt_silver"."stg_circuits__dbt_tmp"
+    
+    
+  as (
+    WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY circuitid ORDER BY _loaded_at DESC) AS rn
+    FROM  "formula_dbt"."bronze"."circuits"
+)
+SELECT  circuitid::INT as circuit_id,
+        TRIM(circuitref) AS circuit_ref,
+        TRIM(name) AS circuit_name,
+        TRIM(location) AS city,
+        TRIM(country) AS country,
+        lat::NUMERIC(10,5) AS latitude,
+        lng::NUMERIC(10,5) AS longitude,
+        alt::INT AS altitude_m
+FROM source WHERE rn = 1 AND circuitid IS NOT NULL
+  );
+[0m14:55:16.953140 [debug] [Thread-1 (]: Opening a new connection, currently in state init
+[0m14:55:16.998598 [debug] [Thread-1 (]: SQL status: CREATE VIEW in 0.047 seconds
+[0m14:55:17.005154 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_circuits"
+[0m14:55:17.005154 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_circuits"} */
+alter table "formula_dbt"."dbt_silver"."stg_circuits" rename to "stg_circuits__dbt_backup"
+[0m14:55:17.005154 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.008662 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_circuits"
+[0m14:55:17.010165 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_circuits"} */
+alter table "formula_dbt"."dbt_silver"."stg_circuits__dbt_tmp" rename to "stg_circuits"
+[0m14:55:17.010165 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.028432 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: COMMIT
+[0m14:55:17.029432 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_circuits"
+[0m14:55:17.029432 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: COMMIT
+[0m14:55:17.031944 [debug] [Thread-1 (]: SQL status: COMMIT in 0.002 seconds
+[0m14:55:17.037450 [debug] [Thread-1 (]: Applying DROP to: "formula_dbt"."dbt_silver"."stg_circuits__dbt_backup"
+[0m14:55:17.041960 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_circuits"
+[0m14:55:17.041960 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_circuits"} */
+drop view if exists "formula_dbt"."dbt_silver"."stg_circuits__dbt_backup" cascade
+[0m14:55:17.044394 [debug] [Thread-1 (]: SQL status: DROP VIEW in 0.001 seconds
+[0m14:55:17.046017 [debug] [Thread-1 (]: On model.formula_dbt.stg_circuits: Close
+[0m14:55:17.049024 [debug] [Thread-1 (]: Sending event: {'category': 'dbt', 'action': 'run_model', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x0000015779DFC2F0>]}
+[0m14:55:17.049024 [info ] [Thread-1 (]: 1 of 5 OK created sql view model dbt_silver.stg_circuits ....................... [[32mCREATE VIEW[0m in 0.14s]
+[0m14:55:17.050530 [debug] [Thread-1 (]: Finished running node model.formula_dbt.stg_circuits
+[0m14:55:17.050530 [debug] [Thread-1 (]: Began running node model.formula_dbt.stg_constructors
+[0m14:55:17.051553 [info ] [Thread-1 (]: 2 of 5 START sql view model dbt_silver.stg_constructors ........................ [RUN]
+[0m14:55:17.051553 [debug] [Thread-1 (]: Re-using an available connection from the pool (formerly model.formula_dbt.stg_circuits, now model.formula_dbt.stg_constructors)
+[0m14:55:17.052695 [debug] [Thread-1 (]: Began compiling node model.formula_dbt.stg_constructors
+[0m14:55:17.054704 [debug] [Thread-1 (]: Writing injected SQL for node "model.formula_dbt.stg_constructors"
+[0m14:55:17.055710 [debug] [Thread-1 (]: Began executing node model.formula_dbt.stg_constructors
+[0m14:55:17.058047 [debug] [Thread-1 (]: Writing runtime sql for node "model.formula_dbt.stg_constructors"
+[0m14:55:17.059048 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_constructors"
+[0m14:55:17.059048 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_constructors"} */
+
+  create view "formula_dbt"."dbt_silver"."stg_constructors__dbt_tmp"
+    
+    
+  as (
+    WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY constructorid ORDER BY _loaded_at DESC) AS rn
+    FROM  "formula_dbt"."bronze"."constructors"
+)
+SELECT  constructorid::INT AS constructor_id,
+        TRIM(constructorref) AS constructor_ref,
+        TRIM(name) AS constructor_name,
+        TRIM(nationality) AS nationality
+FROM source WHERE rn = 1 AND constructorid IS NOT NULL
+  );
+[0m14:55:17.060552 [debug] [Thread-1 (]: Opening a new connection, currently in state closed
+[0m14:55:17.105581 [debug] [Thread-1 (]: SQL status: CREATE VIEW in 0.046 seconds
+[0m14:55:17.108780 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_constructors"
+[0m14:55:17.108780 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_constructors"} */
+alter table "formula_dbt"."dbt_silver"."stg_constructors" rename to "stg_constructors__dbt_backup"
+[0m14:55:17.108780 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.112293 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_constructors"
+[0m14:55:17.112293 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_constructors"} */
+alter table "formula_dbt"."dbt_silver"."stg_constructors__dbt_tmp" rename to "stg_constructors"
+[0m14:55:17.113295 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.114296 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: COMMIT
+[0m14:55:17.115293 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_constructors"
+[0m14:55:17.115293 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: COMMIT
+[0m14:55:17.117296 [debug] [Thread-1 (]: SQL status: COMMIT in 0.002 seconds
+[0m14:55:17.119315 [debug] [Thread-1 (]: Applying DROP to: "formula_dbt"."dbt_silver"."stg_constructors__dbt_backup"
+[0m14:55:17.120315 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_constructors"
+[0m14:55:17.120315 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_constructors"} */
+drop view if exists "formula_dbt"."dbt_silver"."stg_constructors__dbt_backup" cascade
+[0m14:55:17.122077 [debug] [Thread-1 (]: SQL status: DROP VIEW in 0.001 seconds
+[0m14:55:17.123083 [debug] [Thread-1 (]: On model.formula_dbt.stg_constructors: Close
+[0m14:55:17.124088 [debug] [Thread-1 (]: Sending event: {'category': 'dbt', 'action': 'run_model', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577F01D1F0>]}
+[0m14:55:17.124088 [info ] [Thread-1 (]: 2 of 5 OK created sql view model dbt_silver.stg_constructors ................... [[32mCREATE VIEW[0m in 0.07s]
+[0m14:55:17.125087 [debug] [Thread-1 (]: Finished running node model.formula_dbt.stg_constructors
+[0m14:55:17.125087 [debug] [Thread-1 (]: Began running node model.formula_dbt.stg_drivers
+[0m14:55:17.126595 [info ] [Thread-1 (]: 3 of 5 START sql view model dbt_silver.stg_drivers ............................. [RUN]
+[0m14:55:17.126595 [debug] [Thread-1 (]: Re-using an available connection from the pool (formerly model.formula_dbt.stg_constructors, now model.formula_dbt.stg_drivers)
+[0m14:55:17.126595 [debug] [Thread-1 (]: Began compiling node model.formula_dbt.stg_drivers
+[0m14:55:17.128989 [debug] [Thread-1 (]: Writing injected SQL for node "model.formula_dbt.stg_drivers"
+[0m14:55:17.128989 [debug] [Thread-1 (]: Began executing node model.formula_dbt.stg_drivers
+[0m14:55:17.132975 [debug] [Thread-1 (]: Writing runtime sql for node "model.formula_dbt.stg_drivers"
+[0m14:55:17.134322 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_drivers"
+[0m14:55:17.134322 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_drivers"} */
+
+  create view "formula_dbt"."dbt_silver"."stg_drivers__dbt_tmp"
+    
+    
+  as (
+    WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY driverid ORDER BY _loaded_at DESC) AS rn
+    FROM  "formula_dbt"."bronze"."drivers"
+)
+
+SELECT  driverid::INT as driver_id,
+        TRIM(driverref) AS driver_ref,
+        number::INT AS driver_number,
+        UPPER(TRIM(code)) AS driver_code,
+        TRIM(forename) AS first_name,
+        TRIM(surname) AS last_name,
+        TRIM(forename) || ' ' || TRIM(surname) AS full_name,
+        dob::DATE AS birth_date,
+        TRIM(nationality) AS nationality
+FROM source WHERE rn = 1 AND driverid IS NOT NULL
+  );
+[0m14:55:17.134322 [debug] [Thread-1 (]: Opening a new connection, currently in state closed
+[0m14:55:17.180663 [debug] [Thread-1 (]: SQL status: CREATE VIEW in 0.046 seconds
+[0m14:55:17.184009 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_drivers"
+[0m14:55:17.184009 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_drivers"} */
+alter table "formula_dbt"."dbt_silver"."stg_drivers" rename to "stg_drivers__dbt_backup"
+[0m14:55:17.185391 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.187389 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_drivers"
+[0m14:55:17.187389 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_drivers"} */
+alter table "formula_dbt"."dbt_silver"."stg_drivers__dbt_tmp" rename to "stg_drivers"
+[0m14:55:17.188396 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.190405 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: COMMIT
+[0m14:55:17.190405 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_drivers"
+[0m14:55:17.190405 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: COMMIT
+[0m14:55:17.192821 [debug] [Thread-1 (]: SQL status: COMMIT in 0.002 seconds
+[0m14:55:17.193827 [debug] [Thread-1 (]: Applying DROP to: "formula_dbt"."dbt_silver"."stg_drivers__dbt_backup"
+[0m14:55:17.194825 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_drivers"
+[0m14:55:17.194825 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_drivers"} */
+drop view if exists "formula_dbt"."dbt_silver"."stg_drivers__dbt_backup" cascade
+[0m14:55:17.196833 [debug] [Thread-1 (]: SQL status: DROP VIEW in 0.001 seconds
+[0m14:55:17.198833 [debug] [Thread-1 (]: On model.formula_dbt.stg_drivers: Close
+[0m14:55:17.198833 [debug] [Thread-1 (]: Sending event: {'category': 'dbt', 'action': 'run_model', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577F0A44A0>]}
+[0m14:55:17.198833 [info ] [Thread-1 (]: 3 of 5 OK created sql view model dbt_silver.stg_drivers ........................ [[32mCREATE VIEW[0m in 0.07s]
+[0m14:55:17.200337 [debug] [Thread-1 (]: Finished running node model.formula_dbt.stg_drivers
+[0m14:55:17.200337 [debug] [Thread-1 (]: Began running node model.formula_dbt.stg_races
+[0m14:55:17.201349 [info ] [Thread-1 (]: 4 of 5 START sql view model dbt_silver.stg_races ............................... [RUN]
+[0m14:55:17.202348 [debug] [Thread-1 (]: Re-using an available connection from the pool (formerly model.formula_dbt.stg_drivers, now model.formula_dbt.stg_races)
+[0m14:55:17.202348 [debug] [Thread-1 (]: Began compiling node model.formula_dbt.stg_races
+[0m14:55:17.204528 [debug] [Thread-1 (]: Writing injected SQL for node "model.formula_dbt.stg_races"
+[0m14:55:17.204528 [debug] [Thread-1 (]: Began executing node model.formula_dbt.stg_races
+[0m14:55:17.208536 [debug] [Thread-1 (]: Writing runtime sql for node "model.formula_dbt.stg_races"
+[0m14:55:17.209541 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_races"
+[0m14:55:17.209541 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_races"} */
+
+  create view "formula_dbt"."dbt_silver"."stg_races__dbt_tmp"
+    
+    
+  as (
+    WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY raceid ORDER BY _loaded_at DESC) AS rn
+    FROM  "formula_dbt"."bronze"."races"
+)
+SELECT  raceid::INT AS race_id,
+        year::INT AS season_year,
+        round::INT AS round_number,
+        circuitid::INT AS circuit_id,
+        TRIM(name) AS race_name,
+        date::DATE AS race_date,
+        time::TIME AS race_time
+FROM source WHERE rn = 1 AND raceid IS NOT NULL
+                         AND circuitid IS NOT NULL
+  );
+[0m14:55:17.209541 [debug] [Thread-1 (]: Opening a new connection, currently in state closed
+[0m14:55:17.255192 [debug] [Thread-1 (]: SQL status: CREATE VIEW in 0.045 seconds
+[0m14:55:17.257700 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_races"
+[0m14:55:17.257700 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_races"} */
+alter table "formula_dbt"."dbt_silver"."stg_races" rename to "stg_races__dbt_backup"
+[0m14:55:17.258700 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.261231 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_races"
+[0m14:55:17.261231 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_races"} */
+alter table "formula_dbt"."dbt_silver"."stg_races__dbt_tmp" rename to "stg_races"
+[0m14:55:17.262230 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.264226 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: COMMIT
+[0m14:55:17.264226 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_races"
+[0m14:55:17.264226 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: COMMIT
+[0m14:55:17.265730 [debug] [Thread-1 (]: SQL status: COMMIT in 0.001 seconds
+[0m14:55:17.267734 [debug] [Thread-1 (]: Applying DROP to: "formula_dbt"."dbt_silver"."stg_races__dbt_backup"
+[0m14:55:17.268734 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_races"
+[0m14:55:17.268734 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_races"} */
+drop view if exists "formula_dbt"."dbt_silver"."stg_races__dbt_backup" cascade
+[0m14:55:17.271033 [debug] [Thread-1 (]: SQL status: DROP VIEW in 0.001 seconds
+[0m14:55:17.271968 [debug] [Thread-1 (]: On model.formula_dbt.stg_races: Close
+[0m14:55:17.272980 [debug] [Thread-1 (]: Sending event: {'category': 'dbt', 'action': 'run_model', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577F08BA70>]}
+[0m14:55:17.273981 [info ] [Thread-1 (]: 4 of 5 OK created sql view model dbt_silver.stg_races .......................... [[32mCREATE VIEW[0m in 0.07s]
+[0m14:55:17.273981 [debug] [Thread-1 (]: Finished running node model.formula_dbt.stg_races
+[0m14:55:17.274980 [debug] [Thread-1 (]: Began running node model.formula_dbt.stg_results
+[0m14:55:17.274980 [info ] [Thread-1 (]: 5 of 5 START sql view model dbt_silver.stg_results ............................. [RUN]
+[0m14:55:17.276489 [debug] [Thread-1 (]: Re-using an available connection from the pool (formerly model.formula_dbt.stg_races, now model.formula_dbt.stg_results)
+[0m14:55:17.276489 [debug] [Thread-1 (]: Began compiling node model.formula_dbt.stg_results
+[0m14:55:17.278502 [debug] [Thread-1 (]: Writing injected SQL for node "model.formula_dbt.stg_results"
+[0m14:55:17.279502 [debug] [Thread-1 (]: Began executing node model.formula_dbt.stg_results
+[0m14:55:17.283009 [debug] [Thread-1 (]: Writing runtime sql for node "model.formula_dbt.stg_results"
+[0m14:55:17.284016 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_results"
+[0m14:55:17.284016 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_results"} */
+
+  create view "formula_dbt"."dbt_silver"."stg_results__dbt_tmp"
+    
+    
+  as (
+    WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY resultid ORDER BY _loaded_at DESC) AS rn
+    FROM  "formula_dbt"."bronze"."results"
+)
+
+SELECT  resultid::INT AS result_id,
+        raceid::INT AS race_id,
+        driverid::INT AS driver_id,
+        constructorid::INT AS constructor_id,
+        number::INT AS car_number,
+        grid::INT AS grid_position,
+        position::INT AS finish_position,
+        UPPER(TRIM(positiontext)) AS position_text,
+        positionorder::INT AS position_order,
+        points::NUMERIC(6,2) AS points,
+        laps::INT AS laps,
+        TRIM(time) AS finish_time_text,
+        milliseconds::BIGINT AS race_time_ms,
+        fastestlap::INT AS fastest_lap_number,
+        rank::INT AS fastest_lap_rank,
+        TRIM(fastestlaptime) AS fastest_lap_time,
+        fastestlapspeed::NUMERIC(8,3) AS fastest_lap_speed_kmh,
+        statusid::INT AS status_id
+FROM source WHERE rn = 1 AND resultid IS NOT NULL
+                         AND raceid IS NOT NULL
+                         AND driverid IS NOT NULL
+                         AND constructorid IS NOT NULL
+  );
+[0m14:55:17.285015 [debug] [Thread-1 (]: Opening a new connection, currently in state closed
+[0m14:55:17.328815 [debug] [Thread-1 (]: SQL status: CREATE VIEW in 0.045 seconds
+[0m14:55:17.332335 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_results"
+[0m14:55:17.332335 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_results"} */
+alter table "formula_dbt"."dbt_silver"."stg_results" rename to "stg_results__dbt_backup"
+[0m14:55:17.333333 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.335334 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_results"
+[0m14:55:17.335334 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_results"} */
+alter table "formula_dbt"."dbt_silver"."stg_results__dbt_tmp" rename to "stg_results"
+[0m14:55:17.336842 [debug] [Thread-1 (]: SQL status: ALTER TABLE in 0.000 seconds
+[0m14:55:17.337851 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: COMMIT
+[0m14:55:17.338851 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_results"
+[0m14:55:17.338851 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: COMMIT
+[0m14:55:17.340641 [debug] [Thread-1 (]: SQL status: COMMIT in 0.001 seconds
+[0m14:55:17.342150 [debug] [Thread-1 (]: Applying DROP to: "formula_dbt"."dbt_silver"."stg_results__dbt_backup"
+[0m14:55:17.342150 [debug] [Thread-1 (]: Using postgres connection "model.formula_dbt.stg_results"
+[0m14:55:17.343155 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: /* {"app": "dbt", "dbt_version": "1.13.0b1", "profile_name": "formula_dbt", "target_name": "dev", "node_id": "model.formula_dbt.stg_results"} */
+drop view if exists "formula_dbt"."dbt_silver"."stg_results__dbt_backup" cascade
+[0m14:55:17.344157 [debug] [Thread-1 (]: SQL status: DROP VIEW in 0.001 seconds
+[0m14:55:17.345157 [debug] [Thread-1 (]: On model.formula_dbt.stg_results: Close
+[0m14:55:17.346605 [debug] [Thread-1 (]: Sending event: {'category': 'dbt', 'action': 'run_model', 'label': '7ca1341b-9bd9-4340-8cc6-a47819dbbfe6', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577F15F800>]}
+[0m14:55:17.346605 [info ] [Thread-1 (]: 5 of 5 OK created sql view model dbt_silver.stg_results ........................ [[32mCREATE VIEW[0m in 0.07s]
+[0m14:55:17.346605 [debug] [Thread-1 (]: Finished running node model.formula_dbt.stg_results
+[0m14:55:17.348046 [debug] [MainThread]: On master: COMMIT
+[0m14:55:17.349473 [debug] [MainThread]: Using postgres connection "master"
+[0m14:55:17.349473 [debug] [MainThread]: On master: COMMIT
+[0m14:55:17.349473 [debug] [MainThread]: Opening a new connection, currently in state closed
+[0m14:55:17.391485 [debug] [MainThread]: SQL status: COMMIT in 0.042 seconds
+[0m14:55:17.391485 [debug] [MainThread]: On master: Close
+[0m14:55:17.392827 [debug] [MainThread]: Connection 'master' was properly closed.
+[0m14:55:17.392827 [debug] [MainThread]: Connection 'list_formula_dbt' was properly closed.
+[0m14:55:17.392827 [debug] [MainThread]: Connection 'list_formula_dbt_dbt_silver' was properly closed.
+[0m14:55:17.393854 [debug] [MainThread]: Connection 'model.formula_dbt.stg_results' was properly closed.
+[0m14:55:17.393854 [info ] [MainThread]: 
+[0m14:55:17.394854 [info ] [MainThread]: Finished running 5 view models in 0 hours 0 minutes and 1.00 seconds (1.00s).
+[0m14:55:17.396360 [debug] [MainThread]: Command end result
+[0m14:55:17.430308 [debug] [MainThread]: Wrote artifact WritableManifest to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\manifest.json
+[0m14:55:17.433415 [debug] [MainThread]: Wrote artifact SemanticManifest to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\semantic_manifest.json
+[0m14:55:17.436420 [debug] [MainThread]: Wrote artifact OsiDocument to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\osi_document.json
+[0m14:55:17.443933 [debug] [MainThread]: Wrote artifact RunExecutionResult to C:\Users\Shadow\repos\skola\databazove-systemy\projekt\formula_dbt\target\run_results.json
+[0m14:55:17.443933 [info ] [MainThread]: 
+[0m14:55:17.444933 [info ] [MainThread]: [32mCompleted successfully[0m
+[0m14:55:17.444933 [info ] [MainThread]: 
+[0m14:55:17.444933 [info ] [MainThread]: Done. PASS=5 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=5
+[0m14:55:17.447447 [debug] [MainThread]: Command `dbt build` succeeded at 14:55:17.446441 after 2.18 seconds
+[0m14:55:17.447447 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577C7DB1D0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577C7D9D00>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x000001577CC0A4B0>]}
+[0m14:55:17.448448 [debug] [MainThread]: Flushing usage events
+[0m14:55:17.980318 [debug] [MainThread]: An error was encountered while trying to flush usage events
