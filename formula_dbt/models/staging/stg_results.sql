@@ -18,7 +18,13 @@ SELECT  resultid::INT AS result_id,
         milliseconds::BIGINT AS race_time_ms,
         fastestlap::INT AS fastest_lap_number,
         rank::INT AS fastest_lap_rank,
-        TRIM(fastestlaptime) AS fastest_lap_time,
+        CASE
+            WHEN TRIM(fastestlaptime) ~ '^[0-9]+:[0-9]{2}\.[0-9]{3}$'
+                THEN ROUND((SPLIT_PART(TRIM(fastestlaptime), ':', 1)::NUMERIC * 60
+                     + SPLIT_PART(TRIM(fastestlaptime), ':', 2)::NUMERIC) * 1000)::INT
+        ELSE 
+            NULL
+        END AS fastest_lap_time_ms,
         fastestlapspeed::NUMERIC(8,3) AS fastest_lap_speed_kmh,
         statusid::INT AS status_id
 FROM source WHERE rn = 1 AND resultid IS NOT NULL

@@ -1,5 +1,5 @@
 WITH source AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY driverstandingsid ORDER BY _loaded_at DESC) AS rn
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY raceid, driverid ORDER BY _loaded_at DESC) AS rn
     FROM  {{source('bronze', 'driver_standings')}}
 )
 SELECT  driverstandingsid::INT AS driver_standing_id,

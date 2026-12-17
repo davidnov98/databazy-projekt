@@ -1,0 +1,54 @@
+version: 1
+
+models:
+  - name: dim_circuit
+    columns:
+      - name: circuit_id
+        data_tests: [unique, not_null]
+  - name: dim_constructor
+    columns:
+      - name: constructor_id
+        data_tests: [unique, not_null]
+  - name: dim_driver
+    columns:
+      - name: driver_id
+        data_tests: [unique, not_null]
+  - name: dim_race
+    columns:
+      - name: race_id
+        data_tests: [unique, not_null]
+  - name: fact_race_result
+    columns:
+      - name: result_id
+        data_tests: [unique, not_null]
+      - name: dim_race_race_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_race')
+              field: race_id
+      - name: dim_driver_driver_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_driver')
+              field: driver_id
+      - name: dim_constructor_constructor_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_constructor')
+              field: constructor_id
+      - name: dim_circuit_circuit_id
+        data_tests:
+          - not_null
+          - relationships:
+              to: ref('dim_circuit')
+              field: circuit_id
+      - name: driver_race_number
+        data_tests: [not_null]
+      - name: status_group
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: ['Finished', 'Lapped', 'Did not finish']
