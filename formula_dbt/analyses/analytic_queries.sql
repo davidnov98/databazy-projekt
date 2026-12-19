@@ -17,3 +17,9 @@ SELECT
 FROM ranked
 GROUP BY nationality
 ORDER BY wins DESC;
+
+--Vek jazdca v deň výhri
+SELECT age_group, COUNT(DISTINCT race_id) AS wins
+FROM dbt_reporting.rpt_winner_age
+GROUP BY age_group, age_group_order
+ORDER BY age_group_order;
