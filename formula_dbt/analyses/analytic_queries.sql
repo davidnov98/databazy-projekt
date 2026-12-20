@@ -29,3 +29,28 @@ ORDER BY age_group_order;
 SELECT season_decade, dnf_percentage
 FROM dbt_reporting.rpt_race_not_finished_decade
 ORDER BY season_decade;
+
+--Kumulatívne body jazdcov Max Verstappen a Hamilton season 2021
+SELECT  round_number, 
+        MAX(season_points_cum) FILTER (WHERE driver_ref = 'max_verstappen')
+        AS verstappen,
+        MAX(season_points_cum) FILTER (WHERE driver_ref = 'hamilton')
+        AS hamilton
+FROM dbt_reporting.rpt_points_progress WHERE season_year = 2021
+GROUP BY round_number ORDER BY round_number
+
+--Kumulatívny počet bodov jazdcov Max Verstappen a Hamilton
+-- v priebehu rokou 2016-2021
+WITH season_total AS (
+    SELECT  season_year, 
+            MAX(season_points_cum) FILTER (WHERE driver_ref = 'max_verstappen')
+            AS verstappen,
+            MAX(season_points_cum) FILTER (WHERE driver_ref = 'hamilton')
+            AS hamilton
+    FROM dbt_reporting.rpt_points_progress WHERE season_year BETWEEN 2016 AND 2021
+    GROUP BY season_year ORDER BY season_year
+)
+SELECT  season_year,
+        SUM(verstappen) OVER (ORDER BY season_year) AS verstappen_csum,
+        SUM(hamilton) OVER (ORDER BY season_year) AS hamilton_csum
+FROM season_total ORDER BY season_year
