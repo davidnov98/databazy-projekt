@@ -23,3 +23,9 @@ SELECT age_group, COUNT(DISTINCT race_id) AS wins
 FROM dbt_reporting.rpt_winner_age
 GROUP BY age_group, age_group_order
 ORDER BY age_group_order;
+
+
+--Percento jazdcov ktoré nedokončili závod za dekádu
+SELECT season_decade, dnf_percentage
+FROM dbt_reporting.rpt_race_not_finished_decade
+ORDER BY season_decade;
