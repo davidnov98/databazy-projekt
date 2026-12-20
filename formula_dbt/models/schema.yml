@@ -1,0 +1,99 @@
+version: 1
+
+models:
+  - name: stg_circuits
+    columns:
+      - name: circuit_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_constructor_results
+    columns:
+      - name: constructor_results_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_constructor_standings
+    columns:
+      - name: constructor_standings_id
+        data_tests:
+          - unique
+          - not_null
+          
+  - name: stg_constructors
+    columns:
+      - name: constructor_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_driver_standings
+    columns:
+      - name: driver_standings_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_drivers
+    columns:
+      - name: driver_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_lap_times
+    columns:
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: driver_id
+        data_tests:
+          - not_null
+
+  - name: stg_pit_stops
+    columns:
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: driver_id
+        data_tests:
+          - not_null
+
+  - name: stg_qualifying
+    columns:
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: driver_id
+        data_tests:
+          - not_null
+
+  - name: stg_races
+    columns:
+      - name: race_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_results
+    columns:
+      - name: result_id
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_seasons
+    columns:
+      - name: year
+        data_tests:
+          - unique
+          - not_null
+
+  - name: stg_status
+    columns:
+      - name: status_id
+        data_tests:
+          - unique
+          - not_null
