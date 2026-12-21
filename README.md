@@ -470,3 +470,131 @@ Táto kapitola zhŕňa transformačné kroky, ktoré v projekte vykonávame. Pod
 <!-- DOPLNIŤ: odkaz na kapitolu 2.4, typy SCD pre jednotlivé dimenzie a ich implementácia v dbt. -->
 3.3.5 Window functions vo faktovej tabuľke
 <!-- DOPLNIŤ: SUM() OVER, LAG() OVER, ROW_NUMBER() OVER. Pre každú funkciu uviesť SQL, partíciu, poradie a význam metriky (prehľad je v kapitole 2.5). -->
+
+
+4. Vizualizácia dát
+
+
+Vizualizácie vychádzajú z dimenzionálneho modelu v gold vrstve a z reportovacích modelov dbt v schéme dbt_reporting. Dotazy sme spúšťali v nástroji pgAdmin 4 (Query Tool) a grafy sme vytvorili pomocou jeho vstavanej funkcie Graph Visualiser.
+
+<!-- DOPLNIŤ: stručný úvod, napr. ktoré reportovacie modely v models/reporting/ sa používajú a kde sú uložené obrázky grafov (napr. analyses/img/). -->
+
+Všetky dotazy sú uložené aj v súbore analyses/analytic_queries.sql.
+
+4.1 Vizualizácia 1: <!-- DOPLNIŤ: názov -->
+
+Otázka: <!-- DOPLNIŤ: na akú otázku graf odpovedá -->
+
+SQL dotaz:
+
+sql
+-- DOPLNIŤ
+
+Graf:
+
+Obrázok 3: <!-- DOPLNIŤ: popis -->
+
+Interpretácia: <!-- DOPLNIŤ: čo graf ukazuje -->
+
+4.2 Vizualizácia 2: <!-- DOPLNIŤ: názov -->
+
+Otázka: <!-- DOPLNIŤ -->
+
+SQL dotaz:
+
+sql
+-- DOPLNIŤ
+
+Graf:
+
+<!-- DOPLNIŤ -->
+
+Obrázok 4: <!-- DOPLNIŤ -->
+
+Interpretácia: <!-- DOPLNIŤ -->
+
+4.3 Vizualizácia 3: <!-- DOPLNIŤ: názov -->
+
+Otázka: <!-- DOPLNIŤ -->
+
+SQL dotaz:
+
+sql
+-- DOPLNIŤ
+
+Graf:
+
+<!-- DOPLNIŤ -->
+
+Obrázok 5: <!-- DOPLNIŤ -->
+
+Interpretácia: <!-- DOPLNIŤ -->
+
+4.4 Vizualizácia 4: <!-- DOPLNIŤ: názov -->
+
+Otázka: <!-- DOPLNIŤ -->
+
+SQL dotaz:
+
+sql
+-- DOPLNIŤ
+
+Graf:
+
+<!-- DOPLNIŤ -->
+
+Obrázok 6: <!-- DOPLNIŤ -->
+
+Interpretácia: <!-- DOPLNIŤ -->
+
+4.5 Vizualizácia 5: <!-- DOPLNIŤ: názov -->
+
+Otázka: <!-- DOPLNIŤ -->
+
+SQL dotaz:
+
+sql
+-- DOPLNIŤ
+
+Graf:
+
+<!-- DOPLNIŤ -->
+
+Obrázok 7: <!-- DOPLNIŤ -->
+
+Interpretácia: <!-- DOPLNIŤ -->
+
+<!-- Zadanie vyžaduje minimálne 5 vizualizácií. Ďalšie pridajte rovnakou štruktúrou ako podkapitolu 4.6, 4.7 a podobne. -->
+
+
+5. Štruktúra repozitára
+
+
+Repozitár kopíruje štruktúru dbt projektu:
+
+databazy-projekt/
+├── dbt_project.yml                # hlavný konfiguračný súbor projektu a materializácií
+├── analyses/                      # analytické dotazy a grafy vyexportované z pgAdmin
+│   └── analytic_queries.sql       # SQL dotazy použité pre vizualizácie
+├── models/                        # SQL modely pre silver a gold vrstvu a reportovanie
+│   ├── sources.yml                # definícia zdrojových tabuliek (bronze)
+│   ├── schema.yml                 # testy atribútov dimenzií a faktovej tabuľky
+│   ├── staging/                   # silver vrstva: staging modely
+│   ├── marts/                     # gold vrstva: dimenzie a faktová tabuľka
+│   └── reporting/                 # dbt reportovacie modely
+├── tests/                         # singulárne dbt testy
+│   └── assert_fact_rows_equals_results.sql
+├── ingestion/                     # SQL import zdrojových dát do bronze vrstvy cez \copy
+│   └── data/                      # zdrojové CSV súbory
+├── diagram/                       # ERD a STAR diagram
+│   ├── Formula_dbt_model_povodny.png
+│   └── Formula_dbt_model_star.png
+└── README.md                      # dokumentácia projektu
+<!-- DOPLNIŤ: skontrolovať, či štruktúra zodpovedá skutočnému repozitáru (výstup príkazu tree alebo screenshot). Upraviť názvy súborov a pridať prípadné ďalšie súbory (napr. názov skriptu v ingestion/, obrázky grafov). -->
+5.1 Spustenie projektu
+<!-- DOPLNIŤ: postup na reprodukciu, napr. 1. naklonovanie repozitára, 2. vytvorenie databázy formula_dbt v PostgreSQL, 3. spustenie importu zo zložky ingestion/ (psql), 4. konfigurácia profiles.yml (bez hesiel), 5. príkazy dbt (napr. dbt run, dbt test, dbt build). -->
+Autori
+Andrej Denko
+David Novotný
+
+Projekt vznikol v rámci predmetu Databázové systémy na Univerzite Konštantína filozofa v Nitre (UKF).
