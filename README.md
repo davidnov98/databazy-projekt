@@ -200,3 +200,273 @@ standing_position_change	LAG() OVER	pozícia v šampionáte po predchádzajúcic
 driver_race_number	ROW_NUMBER() OVER	poradové číslo výsledku jazdca naprieč kariérou, partícia driver_id, poradie podľa race_date, race_id, result_id	koľký pretek v poradí jazdec absolvoval
 
 Podrobný SQL kód je uvedený v kapitole o transformácii.
+
+
+3. ELT proces v dbt
+
+
+Dáta spracúvame procesom ELT (Extract, Load, Transform) v databáze PostgreSQL, ktorú spravujeme cez pgAdmin 4. Transformácie sú automatizované nástrojom dbt. Nástroj MySQL Workbench sme použili len na vytvorenie diagramov (ERD a STAR schéma), samotné spracovanie prebieha výlučne v PostgreSQL.
+
+Projekt používa medailónovú architektúru s tromi vrstvami a jednou reportovacou vrstvou:
+
+Vrstva	Schéma v databáze	Obsah	Umiestnenie v repozitári
+Bronze	bronze	surové dáta z CSV súborov bez úprav	ingestion/
+Silver	dbt_silver	vyčistené a pretypované staging modely	models/staging/
+Gold	dbt_gold	dimenzie a faktová tabuľka	models/marts/
+Reporting	dbt_reporting	reportovacie modely pre vizualizácie	models/reporting/
+
+Všetky schémy sú v databáze formula_dbt.
+
+3.1 Extract
+Zdrojové dáta a databáza
+
+Zdrojové dáta tvorí 13 CSV súborov, ktoré sú súčasťou repozitára v priečinku ingestion/data/. Importujeme ich do databázy formula_dbt, schémy bronze.
+
+Import do bronze vrstvy
+
+Skript v priečinku ingestion/ vytvorí schému bronze, pre každý CSV súbor jednu tabuľku a naplní ich príkazom \copy. Skript sa spúšťa v nástroji psql z priečinka ingestion/, pretože cesty v príkazoch \copy (./data/...) sú relatívne k aktuálnemu adresáru.
+
+Každá bronze tabuľka má stĺpce zhodné so zdrojovým CSV a dva technické stĺpce:
+
+_source_file je názov zdrojového súboru (predvolená hodnota),
+_loaded_at je čas načítania riadku (now()), podľa ktorého neskôr vyberáme najnovší záznam pri deduplikácii.
+
+Príklad pre tabuľku circuits:
+
+sql
+CREATE SCHEMA IF NOT EXISTS bronze;
+
+CREATE TABLE bronze.circuits (
+    circuitId INT,
+    circuitRef VARCHAR(50),
+    name VARCHAR(255),
+    location VARCHAR(100),
+    country VARCHAR(100),
+    lat NUMERIC(10,5),
+    lng NUMERIC(10,5),
+    alt INT,
+    url VARCHAR(255),
+
+    _source_file TEXT DEFAULT 'circuits.csv',
+    _loaded_at TIMESTAMPTZ DEFAULT now()
+);
+
+\copy bronze.circuits (circuitId, circuitRef, name, location, country, lat, lng, alt, url)
+FROM './data/circuits.csv'
+WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
+
+Vysvetlenie parametrov príkazu \copy:
+
+Parameter	Účel
+FORMAT csv	súbor je vo formáte CSV (hodnoty v úvodzovkách, oddeľovač čiarka)
+HEADER true	prvý riadok je hlavička a pri importe sa preskočí
+NULL '\N'	zdrojové súbory značia chýbajúce hodnoty textom \N, ktorý sa pri importe prevedie na NULL
+ENCODING 'UTF8'	súbory sa čítajú v kódovaní UTF-8
+zoznam stĺpcov	stĺpce sa mapujú explicitne, takže technické stĺpce _source_file a _loaded_at dostanú predvolené hodnoty
+
+PostgreSQL ukladá názvy stĺpcov zapísané bez úvodzoviek malými písmenami, preto sú v bronze vrstve stĺpce dostupné ako circuitid, raceid a podobne. Staging modely s týmito názvami pracujú.
+
+Definícia zdrojov (sources.yml)
+
+Bronze tabuľky sú v dbt zaregistrované ako zdroj bronze v súbore models/sources.yml. Staging modely sa na ne odkazujú funkciou source(), vďaka čomu dbt pozná závislosti medzi vrstvami a vie vytvoriť graf pôvodu dát (lineage).
+
+yaml
+sources:
+  - name: bronze
+    schema: bronze
+    tables:
+      - name: circuits
+        description: "Závodné okruhy"
+      - name: races
+        description: "Preteky"
+      - name: results
+        description: "Výsledky pretekov"
+      # ... ďalších 10 tabuliek (spolu 13)
+Staging modely (silver vrstva)
+
+Pre každú zdrojovú tabuľku existuje jeden staging model stg_<tabuľka> v priečinku models/staging/, ktorý je zapísaný do schémy dbt_silver. Všetky modely majú rovnakú štruktúru:
+
+CTE source načíta zdrojovú tabuľku a pomocou ROW_NUMBER() očísluje riadky s rovnakým kľúčom podľa _loaded_at zostupne (najnovší záznam má rn = 1).
+Záverečný SELECT ponechá len riadky s rn = 1 a nenulovým kľúčom, pretypuje stĺpce, odstráni nadbytočné medzery funkciou TRIM, a premenuje stĺpce do tvaru snake_case.
+
+Príklad stg_circuits.sql:
+
+sql
+WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY circuitid ORDER BY _loaded_at DESC) AS rn
+    FROM {{ source('bronze', 'circuits') }}
+)
+SELECT  circuitid::INT AS circuit_id,
+        TRIM(circuitref) AS circuit_ref,
+        TRIM(name) AS circuit_name,
+        TRIM(location) AS city,
+        TRIM(country) AS country,
+        lat::NUMERIC(10,5) AS latitude,
+        lng::NUMERIC(10,5) AS longitude,
+        alt::INT AS altitude_m
+FROM source
+WHERE rn = 1 AND circuitid IS NOT NULL
+
+Príklad stg_results.sql s prevodom času najrýchlejšieho kola z textu (1:27.452) na milisekundy:
+
+sql
+WITH source AS (
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY resultid ORDER BY _loaded_at DESC) AS rn
+    FROM {{ source('bronze', 'results') }}
+)
+SELECT  resultid::INT AS result_id,
+        raceid::INT AS race_id,
+        driverid::INT AS driver_id,
+        constructorid::INT AS constructor_id,
+        grid::INT AS grid_position,
+        position::INT AS finish_position,
+        positionorder::INT AS position_order,
+        points::NUMERIC(6,2) AS points,
+        laps::INT AS laps,
+        milliseconds::BIGINT AS race_time_ms,
+        rank::INT AS fastest_lap_rank,
+        CASE
+            WHEN TRIM(fastestlaptime) ~ '^[0-9]+:[0-9]{2}\.[0-9]{3}$'
+                THEN ROUND((SPLIT_PART(TRIM(fastestlaptime), ':', 1)::NUMERIC * 60
+                     + SPLIT_PART(TRIM(fastestlaptime), ':', 2)::NUMERIC) * 1000)::INT
+            ELSE NULL
+        END AS fastest_lap_time_ms,
+        fastestlapspeed::NUMERIC(8,3) AS fastest_lap_speed_kmh,
+        statusid::INT AS status_id
+        -- ... ďalšie stĺpce
+FROM source
+WHERE rn = 1 AND resultid IS NOT NULL
+  AND raceid IS NOT NULL AND driverid IS NOT NULL AND constructorid IS NOT NULL
+
+Prehľad všetkých 13 staging modelov:
+
+Model	Zdroj	Kľúč deduplikácie	Hlavné úpravy
+stg_circuits	circuits	circuitid	TRIM, premenovanie stĺpcov
+stg_constructors	constructors	constructorid	TRIM, premenovanie stĺpcov
+stg_drivers	drivers	driverid	TRIM, UPPER pre kód jazdca, zloženie full_name
+stg_seasons	seasons	year	výber stĺpca season_year
+stg_status	status	statusid	TRIM, premenovanie na status_name
+stg_races	races	raceid	pretypovanie dátumu a času, premenovanie
+stg_results	results	resultid	prevod času najrýchlejšieho kola na milisekundy, UPPER pre position_text
+stg_qualifying	qualifying	qualifyid	prevod časov Q1, Q2, Q3 na milisekundy
+stg_lap_times	lap_times	raceid, driverid, lap	výber stĺpcov a premenovanie
+stg_pit_stops	pit_stops	raceid, driverid, stop	výber stĺpcov a premenovanie
+stg_driver_standings	driver_standings	raceid, driverid	UPPER pre position_text, premenovanie
+stg_constructor_standings	constructor_standings	constructorstandingsid	UPPER pre position_text, premenovanie
+stg_constructor_results	constructor_results	constructorresultsid	UPPER a TRIM pre status
+
+Modely stg_constructor_standings a stg_constructor_results sú v silver vrstve k dispozícii, no dimenzionálny model ich nevyužíva, pretože analýza je zameraná na výkonnosť jazdcov a výsledky pretekov.
+
+3.2 Load
+
+Load fáza napĺňa gold vrstvu (schéma dbt_gold): štyri dimenzie a faktovú tabuľku. Modely sú v priečinku models/marts/ a čítajú dáta zo staging modelov cez ref().
+
+Dimenzie
+
+Dimenzie vychádzajú zo staging modelov takmer 1:1. Chýbajúce hodnoty textových atribútov nahrádzame hodnotou unknown, aby sa v reportoch nezobrazovali prázdne hodnoty.
+
+dim_circuit.sql:
+
+sql
+SELECT  c.circuit_id, c.circuit_ref, c.circuit_name, c.city, c.country,
+        c.latitude, c.longitude, c.altitude_m
+FROM {{ ref('stg_circuits') }} c
+
+dim_constructor.sql:
+
+sql
+SELECT  c.constructor_id, c.constructor_ref, c.constructor_name,
+        COALESCE(c.nationality, 'unknown') AS nationality
+FROM {{ ref('stg_constructors') }} c
+
+dim_driver.sql:
+
+sql
+SELECT  d.driver_id, d.driver_ref, d.driver_number,
+        COALESCE(d.driver_code, 'unknown') AS driver_code,
+        d.first_name, d.last_name, d.full_name, d.birth_date,
+        COALESCE(d.nationality, 'unknown') AS nationality
+FROM {{ ref('stg_drivers') }} d
+
+dim_race.sql odvodzuje dekádu sezóny celočíselným delením a mesiac z dátumu. Spojenie so stg_seasons zabezpečí, že dimenzia obsahuje len preteky z existujúcich sezón.
+
+sql
+SELECT  r.race_id, r.season_year,
+        (r.season_year / 10 * 10)::INT AS season_decade,
+        r.round_number, r.race_name, r.race_date,
+        EXTRACT(MONTH FROM r.race_date)::INT AS race_month,
+        r.race_time
+FROM {{ ref('stg_races') }} r
+JOIN {{ ref('stg_seasons') }} s ON s.season_year = r.season_year
+Faktová tabuľka fact_race_result
+
+Faktová tabuľka je zostavená v niekoľkých CTE:
+
+CTE	Účel
+base	základ z stg_results, doplnený o okruh a sezónu z stg_races a o názov statusu zo stg_status, vypočíta status_group
+pit	agregácia zastávok v boxoch na úroveň (pretek, jazdec): počet a celkové trvanie
+laps	agregácia časov kôl na úroveň (pretek, jazdec): priemerný čas kola a počet kôl na čele
+joined	pripojenie kvalifikácie, zastávok, časov kôl a priebežného poradia cez LEFT JOIN, najlepší kvalifikačný čas určuje funkcia LEAST
+windowed	výpočet odvodených metrík pomocou window functions (kapitola 3.3)
+záverečný SELECT	pripojenie dimenzií cez JOIN a výber stĺpcov do výslednej tabuľky
+
+Funkcia LEAST ignoruje hodnoty NULL, takže najlepší čas sa určí aj vtedy, ak jazdec nepostúpil do všetkých segmentov kvalifikácie.
+
+Záverečné spojenia s dimenziami zabezpečujú referenčnú integritu: do faktu sa dostanú len riadky, ktoré majú záznam vo všetkých štyroch dimenziách.
+
+Model obsahuje hooky, ktoré na čas behu modelu vypnú v plánovači PostgreSQL používanie vnorených cyklov (nested loop):
+
+sql
+{{ config(
+    pre_hook="SET enable_nestloop = off",
+    post_hook="RESET enable_nestloop"
+) }}
+
+Bez nich plánovač volil pre spojenie nad window functions vnorené cykly a dbt build trval niekoľko minút. Nastavenie platí len pre reláciu, v ktorej sa model buduje, a po dokončení sa vráti na predvolenú hodnotu.
+
+Úplný kód modelu fact_race_result.sql
+Validácia výsledkov
+
+Správnosť dát kontrolujeme testami, ktoré sa spúšťajú príkazom dbt test.
+
+Generické testy sú definované v models/schema.yml. Test unique overuje, že hodnoty v stĺpci sa neopakujú, a not_null, že stĺpec neobsahuje NULL. Aplikujeme ich na primárne kľúče staging modelov a na kľúče dimenzií a faktovej tabuľky.
+
+yaml
+models:
+  - name: stg_circuits
+    columns:
+      - name: circuit_id
+        data_tests:
+          - unique
+          - not_null
+
+Singulárny test tests/assert_fact_rows_equals_results.sql overuje úplnosť a jedinečnosť faktovej tabuľky. Test je úspešný, ak nevráti žiadny riadok:
+
+sql
+(
+    SELECT result_id FROM {{ ref('stg_results') }}
+    EXCEPT
+    SELECT result_id FROM {{ ref('fact_race_result') }}
+)
+UNION ALL
+(
+    SELECT result_id FROM {{ ref('fact_race_result') }}
+    GROUP BY result_id HAVING COUNT(*) > 1
+)
+
+Prvá časť hľadá výsledky zo staging vrstvy, ktoré sa vo fakte nenachádzajú (napríklad kvôli chýbajúcemu záznamu v dimenzii). Druhá časť hľadá duplicitné hodnoty result_id vo fakte, teda porušenie zrnitosti.
+
+3.3 Transform
+
+Táto kapitola zhŕňa transformačné kroky, ktoré v projekte vykonávame. Podrobný popis a SQL príkazy sú nižšie.
+
+3.3.1 Čistenie dát
+<!-- DOPLNIŤ: NULL hodnoty (\N), TRIM, UPPER, COALESCE, regex validácia časov, kódovanie. Pre každý krok uviesť SQL a účel. -->
+3.3.2 Deduplikácia
+<!-- DOPLNIŤ: ROW_NUMBER() OVER (PARTITION BY ... ORDER BY _loaded_at DESC), filter rn = 1, kľúče pri jednotlivých tabuľkách. -->
+3.3.3 Pretypovanie (casty)
+<!-- DOPLNIŤ: ::INT, ::NUMERIC, ::DATE, ::TIME, prevod časov kôl z textu na milisekundy. -->
+3.3.4 Tvorba dimenzií a SCD
+<!-- DOPLNIŤ: odkaz na kapitolu 2.4, typy SCD pre jednotlivé dimenzie a ich implementácia v dbt. -->
+3.3.5 Window functions vo faktovej tabuľke
+<!-- DOPLNIŤ: SUM() OVER, LAG() OVER, ROW_NUMBER() OVER. Pre každú funkciu uviesť SQL, partíciu, poradie a význam metriky (prehľad je v kapitole 2.5). -->
