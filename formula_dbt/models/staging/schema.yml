@@ -10,17 +10,29 @@ models:
 
   - name: stg_constructor_results
     columns:
-      - name: constructor_results_id
+      - name: constructor_result_id
         data_tests:
           - unique
           - not_null
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: constructor_id
+        data_tests:
+          - not_null 
 
   - name: stg_constructor_standings
     columns:
-      - name: constructor_standings_id
+      - name: constructor_standing_id
         data_tests:
           - unique
           - not_null
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: constructor_id
+        data_tests:
+          - not_null 
           
   - name: stg_constructors
     columns:
@@ -31,10 +43,16 @@ models:
 
   - name: stg_driver_standings
     columns:
-      - name: driver_standings_id
+      - name: driver_standing_id
         data_tests:
           - unique
           - not_null
+      - name: race_id
+        data_tests:
+          - not_null
+      - name: driver_id
+        data_tests:
+          - not_null 
 
   - name: stg_drivers
     columns:
@@ -76,6 +94,9 @@ models:
         data_tests:
           - unique
           - not_null
+      - name: circuit_id
+        date_tests:
+          - not_null
 
   - name: stg_results
     columns:
@@ -83,10 +104,19 @@ models:
         data_tests:
           - unique
           - not_null
+      - name: race_id
+        date_tests:
+          -not_null
+      - name: driver_id
+        date_tests:
+          -not_null
+      - name: constructor_id
+        date_tests:
+          -not_null
 
   - name: stg_seasons
     columns:
-      - name: year
+      - name: season_year
         data_tests:
           - unique
           - not_null
