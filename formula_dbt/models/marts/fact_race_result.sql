@@ -53,12 +53,12 @@ windowed AS (
         SUM(j.points) OVER (
             PARTITION BY j.driver_id, j.season_year
             ORDER BY j.round_number, j.result_id
-        ) AS season_points_cum,
+        )::NUMERIC(8,2) AS season_points_cum,
         -- 2) zmena pozicie v sampionate oproti predchadzajucim pretekom
         LAG(j.standing_position) OVER (
             PARTITION BY j.driver_id, j.season_year
             ORDER BY j.round_number, j.result_id
-        ) - j.standing_position AS standing_position_change,
+        )::INT - j.standing_position AS standing_position_change,
         -- poradove cislo pretekov jazdca
         ROW_NUMBER() OVER (
             PARTITION BY j.driver_id
