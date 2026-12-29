@@ -1,6 +1,6 @@
 WITH source AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY raceid, driverid ORDER BY _loaded_at DESC) AS rn
-    FROM  {{source('bronze', 'pit_stops')}}
+    SELECT *, ROW_NUMBER() OVER (PARTITION BY raceid, driverid, stop ORDER BY _loaded_at DESC) AS rn
+    FROM {{ source('bronze', 'pit_stops') }}
 )
 SELECT  raceid::INT AS race_id,
         driverid::INT AS driver_id,
