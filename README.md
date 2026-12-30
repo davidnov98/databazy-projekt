@@ -556,15 +556,106 @@ JOIN {{ ref('dim_circuit') }} ci ON ci.circuit_id = w.circuit_id
 
 #### Reportovacie modely
 
-Nad gold vrstvou sú v priečinku `models/reporting/` vytvorené reportovacie modely (view v schéme `dbt_reporting`), z ktorých vychádzajú vizualizácie v kapitole 4:
+Nad gold vrstvou sú v priečinku `models/reporting/` vytvorené reportovacie modely. Sú materializované ako view v schéme `dbt_reporting` a z faktovej tabuľky a dimenzií pripravujú dáta pre vizualizácie v kapitole 4.
 
-| Model | Obsah |
-|---|---|
-| `rpt_constructor_wins` | víťazstvá konštruktérov |
-| `rpt_points_progress` | priebeh bodov počas sezóny |
-| `rpt_race_not_finished_decade` | nedokončené preteky podľa dekád |
-| `rpt_winner_age` | vek víťazov |
-| `rpt_wins_nationality` | víťazstvá podľa národnosti |
+| Model | Obsah | Použité tabuľky | Vizualizácia |
+|---|---|---|---|
+| `rpt_constructor_wins` | pre každého konštruktéra počet štartov, počet víťazstiev a percento víťazstiev | `fact_race_result`, `dim_constructor` | 4.1 |
+| `rpt_wins_nationality` | počet víťazstiev podľa národnosti jazdca | `fact_race_result`, `dim_driver` | 4.2 |
+| `rpt_winner_age` | víťazi pretekov s vekom v deň pretekov a vekovou skupinou | `fact_race_result`, `dim_race`, `dim_driver` | 4.3 |
+| `rpt_race_not_finished_decade` | počet štartov, počet nedokončených štartov a ich percento podľa dekád | `fact_race_result`, `dim_race` | 4.4 |
+| `rpt_points_progress` | kumulatívne body a pozícia v šampionáte jazdca po každom kole | `fact_race_result`, `dim_race`, `dim_driver` | 4.5, 4.6 |
+
+Spoločné definície v modeloch:
+
+- **Víťazstvo** je výsledok s `finish_position = 1`. Víťazstvá sa počítajú ako počet rôznych pretekov (`COUNT(DISTINCT race_id)`), takže jeden pretek sa pre tím ani pre národnosť nezapočíta viackrát.
+- **Štart** je výsledok jazdca v preteku. Do štartov sa nezapočítavajú výsledky so statusom `Did not qualify`, `Did not prequalify` a `Withdrew`, pretože jazdec v takých prípadoch na pretek nenaštartoval.
+- **Nedokončený štart** je výsledok so `status_group = 'Did not finish'`. Jazdci, ktorí dokončili s odstupom kôl (`Lapped`), sa považujú za jazdcov, ktorí pretek dokončili.
+- **Vek víťaza** sa určuje v celých rokoch ku dňu pretekov funkciou `AGE(race_date, birth_date)`.
+
+<details>
+<summary>Kód reportovacích modelov</summary>
+
+`rpt_constructor_wins.sql`:
+
+```sql
+SELECT  c.constructor_name, c.nationality,
+        COUNT(DISTINCT f.dim_race_race_id) AS races_started,
+        COUNT(DISTINCT f.dim_race_race_id) FILTER (WHERE f.finish_position = 1)
+        AS wins,
+        ROUND(100.0 * COUNT(DISTINCT f.dim_race_race_id) FILTER (
+            WHERE f.finish_position = 1
+        ) / COUNT(DISTINCT f.dim_race_race_id), 1) AS win_percentage
+FROM {{ ref('fact_race_result') }} f
+JOIN {{ ref('dim_constructor') }} c ON c.constructor_id = f.dim_constructor_constructor_id
+WHERE f.status NOT IN ('Did not qualify', 'Did not prequalify', 'Withdrew')
+GROUP BY c.constructor_id, c.constructor_name, c.nationality
+```
+
+`rpt_wins_nationality.sql`:
+
+```sql
+SELECT d.nationality, COUNT(DISTINCT f.dim_race_race_id) AS wins
+FROM {{ ref('fact_race_result') }} f
+JOIN {{ ref('dim_driver') }} d ON d.driver_id = f.dim_driver_driver_id
+WHERE f.finish_position = 1
+GROUP BY d.nationality
+```
+
+`rpt_winner_age.sql`:
+
+```sql
+SELECT  r.race_id, r.season_year, r.race_name, r.race_date,
+        d.full_name AS driver_name,
+        (r.race_date - d.birth_date) AS age_diff,
+        EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date))::INT AS age_at_win,
+        CASE
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 21 THEN 1
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 26 THEN 2
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 31 THEN 3
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 36 THEN 4
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 41 THEN 5
+            ELSE 6
+        END AS age_group_order,
+        CASE
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 21 THEN '<21'
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 26 THEN '21-25'
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 31 THEN '26-30'
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 36 THEN '31-35'
+            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 41 THEN '36-40'
+            ELSE '41+'
+        END AS age_group
+FROM {{ ref('fact_race_result') }} f
+JOIN {{ ref('dim_race') }} r ON r.race_id = f.dim_race_race_id
+JOIN {{ ref('dim_driver') }} d ON d.driver_id = f.dim_driver_driver_id
+WHERE f.finish_position = 1
+```
+
+`rpt_race_not_finished_decade.sql`:
+
+```sql
+SELECT  r.season_decade, COUNT(*) AS starts,
+        COUNT(*) FILTER (WHERE f.status_group = 'Did not finish') AS dnf,
+        ROUND(100.0 * COUNT(*) FILTER (WHERE f.status_group = 'Did not finish')
+        / COUNT(*), 1) AS dnf_percentage
+FROM {{ ref('fact_race_result') }} f
+JOIN {{ ref('dim_race') }} r ON r.race_id = f.dim_race_race_id
+WHERE f.status NOT IN ('Did not qualify', 'Did not prequalify', 'Withdrew')
+GROUP BY r.season_decade
+```
+
+`rpt_points_progress.sql`:
+
+```sql
+SELECT  r.season_year, r.round_number, r.race_name,
+        d.driver_ref, d.full_name AS driver_name,
+        f.season_points_cum, f.standing_position
+FROM {{ ref('fact_race_result') }} f
+JOIN {{ ref('dim_race') }} r ON r.race_id = f.dim_race_race_id
+JOIN {{ ref('dim_driver') }} d ON d.driver_id = f.dim_driver_driver_id
+```
+
+</details>
 
 #### Validácia výsledkov
 
@@ -778,103 +869,180 @@ Počty riadkov v gold vrstve:
 
 ## 4. Vizualizácia dát
 
-Vizualizácie vychádzajú z dimenzionálneho modelu v gold vrstve a z reportovacích modelov dbt v schéme `dbt_reporting`. Dotazy sme spúšťali v nástroji pgAdmin 4 (Query Tool) a grafy sme vytvorili pomocou jeho vstavanej funkcie Graph Visualiser.
+Vizualizácie vychádzajú z reportovacích modelov dbt v schéme `dbt_reporting`, ktoré sú postavené nad faktovou tabuľkou a dimenziami v gold vrstve. Dotazy sme spúšťali v nástroji pgAdmin 4 (Query Tool), grafy sme vytvorili pomocou jeho funkcie Graph Visualiser a exportovali ich ako obrázky PNG. Obrázky aj SQL dotazy sú súčasťou repozitára v priečinku `formula_dbt/analyses/`, všetky dotazy sú v súbore `analytic_queries.sql`.
 
-<!-- DOPLNIŤ: stručný úvod, napr. ktoré reportovacie modely v models/reporting/ sa používajú a kde sú uložené obrázky grafov (napr. analyses/img/). -->
+Dataset pochádza zo septembra 2021, preto je sezóna 2021 v ňom neúplná a končí 13. kolom. Týka sa to najmä vizualizácií 4.4 až 4.6, v ktorých sa sezóna 2021 vyskytuje. Hodnoty v interpretáciách sú odčítané z grafov, a preto sú približné.
 
-Všetky dotazy sú uložené aj v súbore `analyses/analytic_queries.sql`.
+### 4.1 Najúspešnejší konštruktéri
 
-### 4.1 Vizualizácia 1: <!-- DOPLNIŤ: názov -->
+**Otázka:** Ktoré tímy majú v histórii Formuly 1 najviac víťazstiev?
 
-**Otázka:** <!-- DOPLNIŤ: na akú otázku graf odpovedá -->
+**Zdroj dát:** `rpt_constructor_wins`
 
-**SQL dotaz:**
-
-```sql
--- DOPLNIŤ
-```
-
-**Graf:**
-
-![<!-- DOPLNIŤ: popis grafu -->](<!-- DOPLNIŤ: cesta k obrázku -->)
-
-*Obrázok 4: <!-- DOPLNIŤ: popis -->*
-
-**Interpretácia:** <!-- DOPLNIŤ: čo graf ukazuje -->
-
-### 4.2 Vizualizácia 2: <!-- DOPLNIŤ: názov -->
-
-**Otázka:** <!-- DOPLNIŤ -->
+**Definícia:** Víťazstvom je výsledok na 1. mieste. Pre konštruktéra sa počíta počet rôznych pretekov, ktoré vyhral niektorý z jeho jazdcov.
 
 **SQL dotaz:**
 
 ```sql
--- DOPLNIŤ
+SELECT constructor_name, wins
+FROM dbt_reporting.rpt_constructor_wins
+ORDER BY wins DESC
+LIMIT 10;
 ```
 
 **Graf:**
 
-![<!-- DOPLNIŤ -->](<!-- DOPLNIŤ -->)
+![Víťazstvá konštruktérov](formula_dbt/analyses/rpt_constructor_wins.png)
 
-*Obrázok 5: <!-- DOPLNIŤ -->*
+*Obrázok 4: Desať konštruktérov s najvyšším počtom víťazstiev.*
 
-**Interpretácia:** <!-- DOPLNIŤ -->
+**Interpretácia:** Graf zobrazuje desať tímov s najvyšším počtom víťazstiev. Najúspešnejšie je Ferrari s približne 240 víťazstvami, s odstupom nasleduje McLaren (približne 180). Mercedes a Williams majú podobný počet (približne 115 až 120), za nimi je Red Bull (približne 70). Zvyšných päť tímov (Team Lotus, Renault, Benetton, Tyrrell a Brabham) dosiahlo menej ako 50 víťazstiev. Ferrari je jediný tím, ktorý štartuje v šampionáte nepretržite od jeho vzniku v roku 1950, čo čiastočne vysvetľuje jeho náskok. Mercedes a Red Bull sa v šampionáte objavili neskôr, takže svoje počty dosiahli za kratšie obdobie.
 
-### 4.3 Vizualizácia 3: <!-- DOPLNIŤ: názov -->
+### 4.2 Víťazstvá podľa národnosti jazdcov
 
-**Otázka:** <!-- DOPLNIŤ -->
+**Otázka:** Z akých krajín pochádzajú víťazní jazdci?
+
+**Zdroj dát:** `rpt_wins_nationality`
+
+**Definícia:** Víťazstvom je výsledok na 1. mieste. Každý pretek sa pre národnosť víťaza počíta najviac raz.
+
+**SQL dotaz:** Dotaz používa window function `RANK()` na zoradenie národností podľa počtu víťazstiev. Šesť najúspešnejších národností ponechá a všetky ostatné spojí do kategórie `Other`.
+
+```sql
+WITH ranked AS (
+    SELECT nationality AS nat, wins, RANK() OVER (ORDER BY wins DESC) AS rnk
+    FROM dbt_reporting.rpt_wins_nationality
+)
+SELECT
+    CASE WHEN rnk <= 6
+        THEN nat
+    ELSE
+        'Other'
+    END AS nationality,
+    SUM(wins) AS wins
+FROM ranked
+GROUP BY nationality
+ORDER BY wins DESC;
+```
+
+**Graf:**
+
+![Víťazstvá podľa národnosti](formula_dbt/analyses/rpt_wins_nationality.png)
+
+*Obrázok 5: Podiel víťazstiev podľa národnosti jazdcov.*
+
+**Interpretácia:** Najväčší samostatný podiel víťazstiev majú britskí jazdci (približne 29 %), nasledujú nemeckí (približne 17 %), brazílski (približne 10 %), francúzski (približne 8 %), fínski (približne 5 %) a talianski jazdci (približne 4 %). Kategória `Other` (približne 28 %) zahŕňa všetky zvyšné národnosti. Výsledok je výrazne ovplyvnený niekoľkými mimoriadne úspešnými jazdcami z Británie a Nemecka, ktorí dosiahli desiatky víťazstiev.
+
+### 4.3 Vek víťazov
+
+**Otázka:** V akom veku jazdci vyhrávajú preteky?
+
+**Zdroj dát:** `rpt_winner_age`
+
+**Definícia:** Model obsahuje len víťazov pretekov. Vek sa určuje v celých rokoch ku dňu pretekov a zaraďuje sa do skupín po piatich rokoch.
 
 **SQL dotaz:**
 
 ```sql
--- DOPLNIŤ
+SELECT age_group, COUNT(DISTINCT race_id) AS wins
+FROM dbt_reporting.rpt_winner_age
+GROUP BY age_group, age_group_order
+ORDER BY age_group_order;
 ```
 
 **Graf:**
 
-![<!-- DOPLNIŤ -->](<!-- DOPLNIŤ -->)
+![Vek víťazov](formula_dbt/analyses/rpt_winner_age.png)
 
-*Obrázok 6: <!-- DOPLNIŤ -->*
+*Obrázok 6: Počet víťazstiev podľa vekovej skupiny víťaza v deň pretekov.*
 
-**Interpretácia:** <!-- DOPLNIŤ -->
+**Interpretácia:** Najviac pretekov vyhrali jazdci vo veku 26 až 30 rokov (približne 390 víťazstiev) a 31 až 35 rokov (približne 375). Spolu tvoria približne tri štvrtiny všetkých víťazstiev. Mladší jazdci vo veku 21 až 25 rokov vyhrali približne 145 pretekov a víťazstvá jazdcov mladších ako 21 rokov sú len ojedinelé. Staršie vekové skupiny sú menej početné (36 až 40 rokov približne 100 víťazstiev, 41 a viac približne 30). Z grafu vyplýva, že jazdci dosahujú najlepšie výsledky vo veku okolo 30 rokov, keď majú dostatok skúseností a zároveň stále vysokú fyzickú výkonnosť.
 
-### 4.4 Vizualizácia 4: <!-- DOPLNIŤ: názov -->
+### 4.4 Podiel nedokončených pretekov podľa dekád
 
-**Otázka:** <!-- DOPLNIŤ -->
+**Otázka:** Ako sa v čase mení podiel štartov, v ktorých jazdec pretek nedokončil?
+
+**Zdroj dát:** `rpt_race_not_finished_decade`
+
+**Definícia:** Percento je podiel nedokončených štartov (`status_group = 'Did not finish'`) na všetkých štartoch v danej dekáde. Jazdci, ktorí dokončili s odstupom kôl, sa považujú za jazdcov, ktorí pretek dokončili. Do štartov sa nezapočítavajú výsledky `Did not qualify`, `Did not prequalify` a `Withdrew`.
 
 **SQL dotaz:**
 
 ```sql
--- DOPLNIŤ
+SELECT season_decade, dnf_percentage
+FROM dbt_reporting.rpt_race_not_finished_decade
+ORDER BY season_decade;
 ```
 
 **Graf:**
 
-![<!-- DOPLNIŤ -->](<!-- DOPLNIŤ -->)
+![Podiel nedokončených pretekov](formula_dbt/analyses/rpt_race_not_finished_decade.png)
 
-*Obrázok 7: <!-- DOPLNIŤ -->*
+*Obrázok 7: Podiel nedokončených štartov podľa dekád (v percentách).*
 
-**Interpretácia:** <!-- DOPLNIŤ -->
+**Interpretácia:** V dekádach 1950 až 1990 neskončil približne každý druhý štart nedokončením (hodnoty medzi 48 % a 50 %), v 80. rokoch podiel vzrástol na približne 56 %. Od 90. rokov podiel výrazne klesá: v 2000. rokoch na približne 32 %, v 2010. rokoch na približne 19 % a v dekáde 2020 na približne 15 %. Pokles pravdepodobne súvisí s vyššou spoľahlivosťou áut a s vývojom bezpečnosti, graf však príčiny priamo nepreukazuje. Posledná dekáda zahŕňa len sezónu 2020 a časť sezóny 2021, preto je jej hodnota menej spoľahlivá ako hodnoty predchádzajúcich dekád.
 
-### 4.5 Vizualizácia 5: <!-- DOPLNIŤ: názov -->
+### 4.5 Priebeh bodov: Verstappen a Hamilton v sezóne 2021
 
-**Otázka:** <!-- DOPLNIŤ -->
+**Otázka:** Ako sa počas sezóny 2021 vyvíjal súboj Maxa Verstappena a Lewisa Hamiltona o titul?
+
+**Zdroj dát:** `rpt_points_progress`, stĺpec `season_points_cum` (kumulatívne body vypočítané window function `SUM() OVER` vo faktovej tabuľke)
 
 **SQL dotaz:**
 
 ```sql
--- DOPLNIŤ
+SELECT  round_number,
+        MAX(season_points_cum) FILTER (WHERE driver_ref = 'max_verstappen')
+        AS verstappen,
+        MAX(season_points_cum) FILTER (WHERE driver_ref = 'hamilton')
+        AS hamilton
+FROM dbt_reporting.rpt_points_progress
+WHERE season_year = 2021
+GROUP BY round_number
+ORDER BY round_number;
 ```
 
 **Graf:**
 
-![<!-- DOPLNIŤ -->](<!-- DOPLNIŤ -->)
+![Priebeh bodov v sezóne 2021](formula_dbt/analyses/rpt_points_progress_hamilton_verstappen_2021.png)
 
-*Obrázok 8: <!-- DOPLNIŤ -->*
+*Obrázok 8: Kumulatívne body jazdcov v sezóne 2021 po jednotlivých kolách (1. až 13. kolo).*
 
-**Interpretácia:** <!-- DOPLNIŤ -->
+**Interpretácia:** Graf zobrazuje súčet bodov jazdcov po každom kole. Na začiatku sezóny viedol Hamilton (po 1. kole približne 25 bodov oproti 18), v prvých štyroch kolách si udržiaval mierny náskok. Od 5. kola je vpredu Verstappen a najväčší rozdiel medzi jazdcami je okolo 9. kola (približne 180 oproti 150 bodom). V ďalších kolách Hamilton stratu stiahol a okolo 12. kola sú jazdci takmer vyrovnaní (približne 200 bodov). Po 13. kole vedie Verstappen len minimálne (približne 224 oproti 221 bodom), čo ukazuje mimoriadne tesný priebeh súboja.
 
-<!-- Zadanie vyžaduje minimálne 5 vizualizácií. Ďalšie pridajte rovnakou štruktúrou ako podkapitolu 4.6, 4.7 a podobne. -->
+### 4.6 Kumulatívne body Verstappena a Hamiltona v rokoch 2016 až 2021
+
+**Otázka:** Ako sa v posledných rokoch vyvíjal celkový počet bodov dvoch najvýraznejších jazdcov?
+
+**Zdroj dát:** `rpt_points_progress`, stĺpec `season_points_cum`
+
+**SQL dotaz:** Najprv sa pre každú sezónu určí konečný počet bodov jazdca (maximum kumulatívnych bodov v sezóne). Potom window function `SUM() OVER` tieto hodnoty sčíta naprieč sezónami.
+
+```sql
+WITH season_total AS (
+    SELECT  season_year,
+            MAX(season_points_cum) FILTER (WHERE driver_ref = 'max_verstappen')
+            AS verstappen,
+            MAX(season_points_cum) FILTER (WHERE driver_ref = 'hamilton')
+            AS hamilton
+    FROM dbt_reporting.rpt_points_progress
+    WHERE season_year BETWEEN 2016 AND 2021
+    GROUP BY season_year
+)
+SELECT  season_year,
+        SUM(verstappen) OVER (ORDER BY season_year) AS verstappen_csum,
+        SUM(hamilton) OVER (ORDER BY season_year) AS hamilton_csum
+FROM season_total
+ORDER BY season_year;
+```
+
+**Graf:**
+
+![Kumulatívne body 2016 až 2021](formula_dbt/analyses/rpt_points_progress_hamilton_verstappen_cumsum_2016to2021.png)
+
+*Obrázok 9: Kumulatívny počet bodov jazdcov v rokoch 2016 až 2021.*
+
+**Interpretácia:** Hamilton má počas celého sledovaného obdobia viac bodov ako Verstappen. Na konci sezóny 2016 mal približne 380 bodov oproti približne 200 bodom Verstappena a do roku 2021 jeho súčet vzrástol na približne 2 130 bodov, zatiaľ čo Verstappen dosiahol približne 1 330. Rozdiel medzi jazdcami sa od roku 2019 pohybuje okolo 700 až 800 bodov. Hodnoty za rok 2021 zahŕňajú len prvých 13 kôl, takže konečné súčty oboch jazdcov by boli vyššie.
 
 ---
 
@@ -893,8 +1061,9 @@ databazy-projekt/
 │   └── *.mwb                          # zdrojové súbory modelov (MySQL Workbench)
 └── formula_dbt/                       # dbt projekt
     ├── dbt_project.yml                # hlavný konfiguračný súbor projektu a materializácií
-    ├── analyses/                      # analytické dotazy
-    │   └── analytic_queries.sql       # SQL dotazy použité pre vizualizácie
+    ├── analyses/                      # analytické dotazy a grafy exportované z pgAdmin
+    │   ├── analytic_queries.sql       # SQL dotazy použité pre vizualizácie
+    │   └── *.png                      # grafy vizualizácií (6 súborov)
     ├── models/
     │   ├── sources.yml                # definícia zdrojových tabuliek (bronze)
     │   ├── staging/                   # silver vrstva: 13 staging modelov (stg_*)

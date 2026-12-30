@@ -18,7 +18,7 @@ FROM ranked
 GROUP BY nationality
 ORDER BY wins DESC;
 
---Vek jazdca v deň výhri
+--Vek jazdca v deň výhry
 SELECT age_group, COUNT(DISTINCT race_id) AS wins
 FROM dbt_reporting.rpt_winner_age
 GROUP BY age_group, age_group_order
@@ -40,7 +40,7 @@ FROM dbt_reporting.rpt_points_progress WHERE season_year = 2021
 GROUP BY round_number ORDER BY round_number
 
 --Kumulatívny počet bodov jazdcov Max Verstappen a Hamilton
--- v priebehu rokou 2016-2021
+-- v priebehu rokov 2016-2021
 WITH season_total AS (
     SELECT  season_year, 
             MAX(season_points_cum) FILTER (WHERE driver_ref = 'max_verstappen')
