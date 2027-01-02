@@ -126,34 +126,20 @@ Stĺpce `status` a `status_group` (`Finished`, `Lapped`, `Did not finish`) sú u
 
 ## 3. ELT proces v dbt
 
-Dáta spracúvame procesom ELT (Extract, Load, Transform) v databáze **PostgreSQL**, ktorú spravujeme cez **pgAdmin 4**. Transformácie sú automatizované nástrojom **dbt**. Nástroj MySQL Workbench sme použili len na vytvorenie diagramov (ERD a STAR schéma), samotné spracovanie prebieha výlučne v PostgreSQL.
+Dáta spracúvame procesom ELT v databáze **PostgreSQL** (správa cez **pgAdmin 4**), transformácie automatizuje **dbt**. MySQL Workbench sme použili len na vytvorenie diagramov. Všetky schémy sú v databáze `formula_dbt`.
 
-Projekt používa medailónovú architektúru s tromi vrstvami a jednou reportovacou vrstvou. Všetky schémy sú v databáze `formula_dbt`.
-
-| Vrstva | Schéma | Materializácia | Obsah | Umiestnenie v repozitári |
+| Vrstva | Schéma | Materializácia | Obsah | Priečinok |
 |---|---|---|---|---|
-| Bronze | `bronze` | tabuľky (skript) | surové dáta z CSV súborov bez úprav | `formula_dbt/ingestion/` |
-| Silver | `dbt_silver` | view | vyčistené a pretypované staging modely | `formula_dbt/models/staging/` |
-| Gold | `dbt_gold` | tabuľka | dimenzie a faktová tabuľka | `formula_dbt/models/marts/` |
-| Reporting | `dbt_reporting` | view | reportovacie modely pre vizualizácie | `formula_dbt/models/reporting/` |
+| Bronze | `bronze` | tabuľky (skript) | surové dáta z CSV | `formula_dbt/ingestion/` |
+| Silver | `dbt_silver` | view | vyčistené staging modely | `models/staging/` |
+| Gold | `dbt_gold` | tabuľka | dimenzie a fakt | `models/marts/` |
+| Reporting | `dbt_reporting` | view | modely pre vizualizácie | `models/reporting/` |
 
-Materializáciu určuje `dbt_project.yml`. Prefix `dbt_` vzniká spojením schémy z pripojenia (`dbt`) s hodnotou `+schema` z projektu (`silver`, `gold`, `reporting`).
-
-```yaml
-models:
-  formula_dbt:
-    staging:
-      +materialized: view
-      +schema: silver
-    marts:
-      +materialized: table
-      +schema: gold
-    reporting:
-      +materialized: view
-      +schema: reporting
-```
-
-Graf závislostí medzi modelmi (lineage) ukazuje tok dát zo zdrojov cez staging modely do dimenzií a faktovej tabuľky a ďalej do reportovacích modelov.
+Tabuľky `stg_constructor_results` a `stg_constructor_standings`
+nepokračujú do gold vrstvy. Očistia sa v silver ale ďalej sa už do
+gold vrstvy nezaraďujú nakoľko majú inú zrnitosť (1 riadok je tím v preteku) ako `fact_race_result` (1 riadok je jazdec v preteku).
+Ak by sme tieto tabuľky pripojili body tímu by sa opakovali a
+pri každom jazdcovi by sa započítali dvakrát.
 
 ![Lineage graf dbt projektu](diagram/lineage_graph.png)
 
@@ -161,35 +147,16 @@ Graf závislostí medzi modelmi (lineage) ukazuje tok dát zo zdrojov cez stagin
 
 ### 3.1 Extract
 
-#### Zdrojové dáta a databáza
+**Zdrojové dáta a databáza.** 13 CSV súborov je súčasťou repozitára v `formula_dbt/ingestion/data/`. Importujeme ich do databázy `formula_dbt`, schémy `bronze`. Oddelovač je čiarka a prázdne hodnoty majú hodnotu
+`\N`.
 
-Zdrojové dáta tvorí 13 CSV súborov, ktoré sú súčasťou repozitára v priečinku `formula_dbt/ingestion/data/`. Importujeme ich do databázy **`formula_dbt`**, schémy **`bronze`**.
-
-#### Import do bronze vrstvy
-
-Skript v priečinku `ingestion/` vytvorí schému `bronze`, pre každý CSV súbor jednu tabuľku a naplní ich príkazom `\copy`. Skript sa spúšťa v nástroji `psql` z priečinka `ingestion/`, pretože cesty v príkazoch `\copy` (`./data/...`) sú relatívne k aktuálnemu adresáru.
-
-Každá bronze tabuľka má stĺpce zhodné so zdrojovým CSV a dva technické stĺpce:
-
-- `_source_file` je názov zdrojového súboru (predvolená hodnota),
-- `_loaded_at` je čas načítania riadku (`now()`), podľa ktorého neskôr vyberáme najnovší záznam pri deduplikácii.
-
-Príklad pre tabuľku `circuits`:
+**Import do bronze.** Skript v `ingestion/` vytvorí schému `bronze`, pre každý CSV jednu tabuľku a naplní ich príkazom `\copy` (spúšťa sa v `psql` z priečinka `ingestion/` alebo spustením skriptu `import.bat` v konzoli). Každá tabuľka má okrem stĺpcov z CSV aj dodatočné stĺpce `_source_file` a `_loaded_at`, podľa ktorého neskôr vyberáme najnovší záznam pri deduplikácii.
 
 ```sql
-CREATE SCHEMA IF NOT EXISTS bronze;
-
 CREATE TABLE bronze.circuits (
-    circuitId INT,
-    circuitRef VARCHAR(50),
-    name VARCHAR(255),
-    location VARCHAR(100),
-    country VARCHAR(100),
-    lat NUMERIC(10,5),
-    lng NUMERIC(10,5),
-    alt INT,
-    url VARCHAR(255),
-
+    circuitId INT, circuitRef VARCHAR(50), name VARCHAR(255),
+    location VARCHAR(100), country VARCHAR(100),
+    lat NUMERIC(10,5), lng NUMERIC(10,5), alt INT, url VARCHAR(255),
     _source_file TEXT DEFAULT 'circuits.csv',
     _loaded_at TIMESTAMPTZ DEFAULT now()
 );
@@ -199,44 +166,10 @@ FROM './data/circuits.csv'
 WITH (FORMAT csv, HEADER true, NULL '\N', ENCODING 'UTF8');
 ```
 
-Vysvetlenie parametrov príkazu `\copy`:
+Parameter `NULL '\N'` prevedie neplatné hodnoty označované ako `'\N'`
+na `NULL`.
 
-| Parameter | Účel |
-|---|---|
-| `FORMAT csv` | súbor je vo formáte CSV (hodnoty v úvodzovkách, oddeľovač čiarka) |
-| `HEADER true` | prvý riadok je hlavička a pri importe sa preskočí |
-| `NULL '\N'` | zdrojové súbory značia chýbajúce hodnoty textom `\N`, ktorý sa pri importe prevedie na `NULL` |
-| `ENCODING 'UTF8'` | súbory sa čítajú v kódovaní UTF-8 |
-| zoznam stĺpcov | stĺpce sa mapujú explicitne, takže technické stĺpce `_source_file` a `_loaded_at` dostanú predvolené hodnoty |
-
-PostgreSQL ukladá názvy stĺpcov zapísané bez úvodzoviek malými písmenami, preto sú v bronze vrstve stĺpce dostupné ako `circuitid`, `raceid` a podobne. Staging modely s týmito názvami pracujú.
-
-#### Definícia zdrojov (`sources.yml`)
-
-Bronze tabuľky sú v dbt zaregistrované ako zdroj `bronze` v súbore `models/sources.yml`. Staging modely sa na ne odkazujú funkciou `source()`, vďaka čomu dbt pozná závislosti medzi vrstvami a vie vytvoriť graf pôvodu dát (lineage).
-
-```yaml
-sources:
-  - name: bronze
-    schema: bronze
-    tables:
-      - name: circuits
-        description: "Závodné okruhy"
-      - name: races
-        description: "Preteky"
-      - name: results
-        description: "Výsledky pretekov"
-      # ... ďalších 10 tabuliek (spolu 13)
-```
-
-#### Staging modely (silver vrstva)
-
-Pre každú zdrojovú tabuľku existuje jeden staging model `stg_<tabuľka>` v priečinku `models/staging/`, ktorý je zapísaný do schémy `dbt_silver`. Všetky modely majú rovnakú štruktúru:
-
-1. CTE `source` načíta zdrojovú tabuľku a pomocou `ROW_NUMBER()` očísluje riadky s rovnakým kľúčom podľa `_loaded_at` zostupne (najnovší záznam má `rn = 1`).
-2. Záverečný `SELECT` ponechá len riadky s `rn = 1` a nenulovým kľúčom, pretypuje stĺpce, odstráni nadbytočné medzery funkciou `TRIM` a premenuje stĺpce do tvaru `snake_case`.
-
-Príklad `stg_circuits.sql`:
+**Zdroje a staging modely.** Bronze tabuľky sú v dbt zaregistrované ako zdroj `bronze` v `models/sources.yml`. Pre každú z nich existuje staging model `stg_<tabuľka>` (silver vrstva) s rovnakou štruktúrou: `ROW_NUMBER()` ponechá najnovší záznam pre každý kľúč, riadky bez kľúča sa vyradia, stĺpce sa pretypujú a očistia.
 
 ```sql
 WITH source AS (
@@ -255,53 +188,26 @@ FROM source
 WHERE rn = 1 AND circuitid IS NOT NULL
 ```
 
-Prehľad všetkých 13 staging modelov:
-
-| Model | Zdroj | Kľúč deduplikácie | Hlavné úpravy |
-|---|---|---|---|
-| `stg_circuits` | `circuits` | `circuitid` | `TRIM`, premenovanie stĺpcov |
-| `stg_constructors` | `constructors` | `constructorid` | `TRIM`, premenovanie stĺpcov |
-| `stg_drivers` | `drivers` | `driverid` | `TRIM`, `UPPER` pre kód jazdca, zloženie `full_name` |
-| `stg_seasons` | `seasons` | `year` | výber stĺpca `season_year` |
-| `stg_status` | `status` | `statusid` | `TRIM`, premenovanie na `status_name` |
-| `stg_races` | `races` | `raceid` | pretypovanie dátumu a času, premenovanie |
-| `stg_results` | `results` | `resultid` | prevod času najrýchlejšieho kola na milisekundy, `UPPER` pre `position_text` |
-| `stg_qualifying` | `qualifying` | `qualifyid` | prevod časov Q1, Q2, Q3 na milisekundy |
-| `stg_lap_times` | `lap_times` | `raceid, driverid, lap` | výber stĺpcov a premenovanie |
-| `stg_pit_stops` | `pit_stops` | `raceid, driverid, stop` | výber stĺpcov a premenovanie |
-| `stg_driver_standings` | `driver_standings` | `raceid, driverid` | `UPPER` pre `position_text`, premenovanie |
-| `stg_constructor_standings` | `constructor_standings` | `constructorstandingsid` | `UPPER` pre `position_text`, premenovanie |
-| `stg_constructor_results` | `constructor_results` | `constructorresultsid` | `UPPER` a `TRIM` pre `status` |
-
-Modely `stg_constructor_standings` a `stg_constructor_results` sú v silver vrstve k dispozícii, no dimenzionálny model ich nevyužíva, pretože analýza je zameraná na výkonnosť jazdcov a výsledky pretekov.
+| Model | Kľúč deduplikácie | Hlavné úpravy |
+|---|---|---|
+| `stg_circuits`, `stg_constructors`, `stg_status` | `circuitid`, `constructorid`, `statusid` | `TRIM`, premenovanie |
+| `stg_drivers` | `driverid` | `TRIM`, `UPPER` pre kód, zloženie `full_name` |
+| `stg_seasons`, `stg_races` | `year`, `raceid` | pretypovanie, premenovanie |
+| `stg_results` | `resultid` | prevod času najrýchlejšieho kola na ms |
+| `stg_qualifying` | `qualifyid` | prevod časov Q1, Q2, Q3 na ms |
+| `stg_lap_times` | `raceid, driverid, lap` | výber a premenovanie stĺpcov |
+| `stg_pit_stops` | `raceid, driverid, stop` | výber a premenovanie stĺpcov |
+| `stg_driver_standings` | `raceid, driverid` | `UPPER` pre `position_text` |
+| `stg_constructor_standings`, `stg_constructor_results` | vlastný `*id` | `UPPER`, `TRIM`, premenovanie |
 
 ### 3.2 Load
 
-Load fáza napĺňa gold vrstvu (schéma `dbt_gold`): štyri dimenzie a faktovú tabuľku. Modely sú v priečinku `models/marts/` a čítajú dáta zo staging modelov cez `ref()`.
-
-#### Dimenzie
-
-Dimenzie vychádzajú zo staging modelov takmer 1:1. Chýbajúce hodnoty textových atribútov nahrádzame hodnotou `unknown`, aby sa v reportoch nezobrazovali prázdne hodnoty.
-
-`dim_circuit.sql`:
+Gold vrstva (`models/marts/`) obsahuje štyri dimenzie a faktovú tabuľku, ktoré čítajú zo staging modelov cez `ref()`. V `dim_driver` nahrádzame
+chýbajúci kód jazdca hodnotou unknown (kód chýba pri väčšine jazdcov).
+Rovnaké ošetrenie je aj pri národnosti jazdcov a tímov.
 
 ```sql
-SELECT  c.circuit_id, c.circuit_ref, c.circuit_name, c.city, c.country,
-        c.latitude, c.longitude, c.altitude_m
-FROM {{ ref('stg_circuits') }} c
-```
-
-`dim_constructor.sql`:
-
-```sql
-SELECT  c.constructor_id, c.constructor_ref, c.constructor_name,
-        COALESCE(c.nationality, 'unknown') AS nationality
-FROM {{ ref('stg_constructors') }} c
-```
-
-`dim_driver.sql`:
-
-```sql
+-- dim_driver.sql
 SELECT  d.driver_id, d.driver_ref, d.driver_number,
         COALESCE(d.driver_code, 'unknown') AS driver_code,
         d.first_name, d.last_name, d.full_name, d.birth_date,
@@ -309,311 +215,27 @@ SELECT  d.driver_id, d.driver_ref, d.driver_number,
 FROM {{ ref('stg_drivers') }} d
 ```
 
-`dim_race.sql` odvodzuje dekádu sezóny celočíselným delením a mesiac z dátumu. Spojenie so `stg_seasons` zabezpečí, že dimenzia obsahuje len preteky z existujúcich sezón.
+**Faktová tabuľka** `fact_race_result` je zostavená pomocou CTE:
 
-```sql
-SELECT  r.race_id, r.season_year,
-        (r.season_year / 10 * 10)::INT AS season_decade,
-        r.round_number, r.race_name, r.race_date,
-        EXTRACT(MONTH FROM r.race_date)::INT AS race_month,
-        r.race_time
-FROM {{ ref('stg_races') }} r
-JOIN {{ ref('stg_seasons') }} s ON s.season_year = r.season_year
-```
-
-#### Faktová tabuľka `fact_race_result`
-
-Faktová tabuľka je zostavená v niekoľkých CTE:
-
-| CTE | Účel |
+| CTE | Popis |
 |---|---|
-| `base` | základ z `stg_results`, doplnený o okruh a sezónu z `stg_races` a o názov statusu zo `stg_status`, vypočíta `status_group` |
-| `pit` | agregácia zastávok v boxoch na úroveň (pretek, jazdec): počet a celkové trvanie |
-| `laps` | agregácia časov kôl na úroveň (pretek, jazdec): priemerný čas kola a počet kôl na čele |
-| `joined` | pripojenie kvalifikácie, zastávok, časov kôl a priebežného poradia cez `LEFT JOIN`, najlepší kvalifikačný čas určuje funkcia `LEAST` |
-| `windowed` | výpočet odvodených metrík pomocou window functions (kapitola 3.3.5) |
-| záverečný `SELECT` | pripojenie dimenzií cez `JOIN` a výber stĺpcov do výslednej tabuľky |
-
-Funkcia `LEAST` ignoruje hodnoty `NULL`, takže najlepší čas sa určí aj vtedy, ak jazdec nepostúpil do všetkých segmentov kvalifikácie.
-
-Záverečné spojenia s dimenziami zabezpečujú referenčnú integritu: do faktu sa dostanú len riadky, ktoré majú záznam vo všetkých štyroch dimenziách.
-
-Model obsahuje hooky, ktoré na čas behu modelu vypnú v plánovači PostgreSQL používanie vnorených cyklov (`nested loop`):
-
-```sql
-{{ config(
-    pre_hook="SET enable_nestloop = off",
-    post_hook="RESET enable_nestloop"
-) }}
-```
-
-Bez nich plánovač volil pre spojenie nad window functions vnorené cykly a `dbt build` trval niekoľko minút. Nastavenie platí len pre reláciu, v ktorej sa model buduje, a po dokončení sa vráti na predvolenú hodnotu.
-
-<details>
-<summary>Úplný kód modelu fact_race_result.sql</summary>
-
-```sql
-{{ config(
-    pre_hook="SET enable_nestloop = off",
-    post_hook="RESET enable_nestloop"
-) }}
-
-WITH base AS (
-    SELECT  res.result_id, res.race_id, res.driver_id, res.constructor_id,
-            ra.circuit_id, ra.season_year, ra.round_number, ra.race_date,
-            res.grid_position, res.finish_position, res.position_order,
-            res.points, res.laps, res.race_time_ms, res.fastest_lap_number,
-            res.fastest_lap_rank, res.fastest_lap_time_ms, res.fastest_lap_speed_kmh,
-            st.status_name AS status,
-            CASE
-                WHEN st.status_name = 'Finished' THEN 'Finished'
-                WHEN st.status_name LIKE '+% Lap%' THEN 'Lapped'
-                ELSE 'Did not finish'
-            END AS status_group
-    FROM {{ ref('stg_results') }} res
-    JOIN {{ ref('stg_races') }}  ra ON ra.race_id  = res.race_id
-    JOIN {{ ref('stg_status') }} st ON st.status_id = res.status_id
-),
-
-pit AS (
-    SELECT  race_id, driver_id, COUNT(*)::INT AS pit_stop_count,
-            SUM(pit_duration_ms)::BIGINT AS total_pit_duration_ms
-    FROM {{ ref('stg_pit_stops') }} GROUP BY race_id, driver_id
-),
-
-laps AS (
-    SELECT  race_id, driver_id, AVG(lap_time_ms)::INT AS avg_lap_time_ms,
-            COUNT(*) FILTER (WHERE lap_position = 1)::INT AS laps_led
-    FROM {{ ref('stg_lap_times') }} GROUP BY race_id, driver_id
-),
-
-joined AS (
-    SELECT  b.*, q.qualifying_position,
-            LEAST(q.q1_ms, q.q2_ms, q.q3_ms) AS best_qualifying_ms,
-            p.pit_stop_count, p.total_pit_duration_ms, l.avg_lap_time_ms, l.laps_led,
-            s.points AS standing_points, s.standing_position, s.wins AS standing_wins
-    FROM base b
-    LEFT JOIN {{ ref('stg_qualifying') }} q ON q.race_id = b.race_id AND q.driver_id = b.driver_id
-    LEFT JOIN pit p ON p.race_id = b.race_id AND p.driver_id = b.driver_id
-    LEFT JOIN laps l ON l.race_id = b.race_id AND l.driver_id = b.driver_id
-    LEFT JOIN {{ ref('stg_driver_standings') }} s ON s.race_id = b.race_id AND s.driver_id = b.driver_id
-),
-
-windowed AS (
-    SELECT
-        j.*,
-        SUM(j.points) OVER (
-            PARTITION BY j.driver_id, j.season_year
-            ORDER BY j.round_number, j.result_id
-        ) AS season_points_cum,
-        LAG(j.standing_position) OVER (
-            PARTITION BY j.driver_id, j.season_year
-            ORDER BY j.round_number, j.result_id
-        ) - j.standing_position AS standing_position_change,
-        ROW_NUMBER() OVER (
-            PARTITION BY j.driver_id
-            ORDER BY j.race_date, j.race_id, j.result_id
-        )::INT AS driver_race_number
-    FROM joined j
-)
-
-SELECT  w.result_id, r.race_id AS dim_race_race_id, d.driver_id AS dim_driver_driver_id,
-        c.constructor_id AS dim_constructor_constructor_id,
-        ci.circuit_id AS dim_circuit_circuit_id,
-        w.grid_position, w.finish_position, w.position_order,
-        w.points, w.laps, w.race_time_ms,
-        w.fastest_lap_number, w.fastest_lap_rank,
-        w.fastest_lap_time_ms, w.fastest_lap_speed_kmh,
-        w.qualifying_position, w.best_qualifying_ms,
-        w.pit_stop_count, w.total_pit_duration_ms,
-        w.avg_lap_time_ms, w.laps_led, w.standing_points,
-        w.standing_position, w.standing_wins,
-        w.season_points_cum, w.standing_position_change,
-        w.driver_race_number, w.status, w.status_group
-FROM windowed w
-JOIN {{ ref('dim_race') }} r ON r.race_id = w.race_id
-JOIN {{ ref('dim_driver') }} d ON d.driver_id = w.driver_id
-JOIN {{ ref('dim_constructor') }} c ON c.constructor_id = w.constructor_id
-JOIN {{ ref('dim_circuit') }} ci ON ci.circuit_id = w.circuit_id
-```
-
-</details>
-
-#### Reportovacie modely
-
-Nad gold vrstvou sú v priečinku `models/reporting/` vytvorené reportovacie modely. Sú materializované ako view v schéme `dbt_reporting` a z faktovej tabuľky a dimenzií pripravujú dáta pre vizualizácie v kapitole 4.
-
-| Model | Obsah | Použité tabuľky | Vizualizácia |
-|---|---|---|---|
-| `rpt_constructor_wins` | pre každého konštruktéra počet štartov, počet víťazstiev a percento víťazstiev | `fact_race_result`, `dim_constructor` | 4.1 |
-| `rpt_wins_nationality` | počet víťazstiev podľa národnosti jazdca | `fact_race_result`, `dim_driver` | 4.2 |
-| `rpt_winner_age` | víťazi pretekov s vekom v deň pretekov a vekovou skupinou | `fact_race_result`, `dim_race`, `dim_driver` | 4.3 |
-| `rpt_race_not_finished_decade` | počet štartov, počet nedokončených štartov a ich percento podľa dekád | `fact_race_result`, `dim_race` | 4.4 |
-| `rpt_points_progress` | kumulatívne body a pozícia v šampionáte jazdca po každom kole | `fact_race_result`, `dim_race`, `dim_driver` | 4.5, 4.6 |
-
-Spoločné definície v modeloch:
-
-- **Víťazstvo** je výsledok s `finish_position = 1`. Víťazstvá sa počítajú ako počet rôznych pretekov (`COUNT(DISTINCT race_id)`), takže jeden pretek sa pre tím ani pre národnosť nezapočíta viackrát.
-- **Štart** je výsledok jazdca v preteku. Do štartov sa nezapočítavajú výsledky so statusom `Did not qualify`, `Did not prequalify` a `Withdrew`, pretože jazdec v takých prípadoch na pretek nenaštartoval.
-- **Nedokončený štart** je výsledok so `status_group = 'Did not finish'`. Jazdci, ktorí dokončili s odstupom kôl (`Lapped`), sa považujú za jazdcov, ktorí pretek dokončili.
-- **Vek víťaza** sa určuje v celých rokoch ku dňu pretekov funkciou `AGE(race_date, birth_date)`.
-
-<details>
-<summary>Kód reportovacích modelov</summary>
-
-`rpt_constructor_wins.sql`:
-
-```sql
-SELECT  c.constructor_name, c.nationality,
-        COUNT(DISTINCT f.dim_race_race_id) AS races_started,
-        COUNT(DISTINCT f.dim_race_race_id) FILTER (WHERE f.finish_position = 1)
-        AS wins,
-        ROUND(100.0 * COUNT(DISTINCT f.dim_race_race_id) FILTER (
-            WHERE f.finish_position = 1
-        ) / COUNT(DISTINCT f.dim_race_race_id), 1) AS win_percentage
-FROM {{ ref('fact_race_result') }} f
-JOIN {{ ref('dim_constructor') }} c ON c.constructor_id = f.dim_constructor_constructor_id
-WHERE f.status NOT IN ('Did not qualify', 'Did not prequalify', 'Withdrew')
-GROUP BY c.constructor_id, c.constructor_name, c.nationality
-```
-
-`rpt_wins_nationality.sql`:
-
-```sql
-SELECT d.nationality, COUNT(DISTINCT f.dim_race_race_id) AS wins
-FROM {{ ref('fact_race_result') }} f
-JOIN {{ ref('dim_driver') }} d ON d.driver_id = f.dim_driver_driver_id
-WHERE f.finish_position = 1
-GROUP BY d.nationality
-```
-
-`rpt_winner_age.sql`:
-
-```sql
-SELECT  r.race_id, r.season_year, r.race_name, r.race_date,
-        d.full_name AS driver_name,
-        (r.race_date - d.birth_date) AS age_diff,
-        EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date))::INT AS age_at_win,
-        CASE
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 21 THEN 1
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 26 THEN 2
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 31 THEN 3
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 36 THEN 4
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 41 THEN 5
-            ELSE 6
-        END AS age_group_order,
-        CASE
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 21 THEN '<21'
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 26 THEN '21-25'
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 31 THEN '26-30'
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 36 THEN '31-35'
-            WHEN EXTRACT(YEAR FROM AGE(r.race_date, d.birth_date)) < 41 THEN '36-40'
-            ELSE '41+'
-        END AS age_group
-FROM {{ ref('fact_race_result') }} f
-JOIN {{ ref('dim_race') }} r ON r.race_id = f.dim_race_race_id
-JOIN {{ ref('dim_driver') }} d ON d.driver_id = f.dim_driver_driver_id
-WHERE f.finish_position = 1
-```
-
-`rpt_race_not_finished_decade.sql`:
-
-```sql
-SELECT  r.season_decade, COUNT(*) AS starts,
-        COUNT(*) FILTER (WHERE f.status_group = 'Did not finish') AS dnf,
-        ROUND(100.0 * COUNT(*) FILTER (WHERE f.status_group = 'Did not finish')
-        / COUNT(*), 1) AS dnf_percentage
-FROM {{ ref('fact_race_result') }} f
-JOIN {{ ref('dim_race') }} r ON r.race_id = f.dim_race_race_id
-WHERE f.status NOT IN ('Did not qualify', 'Did not prequalify', 'Withdrew')
-GROUP BY r.season_decade
-```
-
-`rpt_points_progress.sql`:
-
-```sql
-SELECT  r.season_year, r.round_number, r.race_name,
-        d.driver_ref, d.full_name AS driver_name,
-        f.season_points_cum, f.standing_position
-FROM {{ ref('fact_race_result') }} f
-JOIN {{ ref('dim_race') }} r ON r.race_id = f.dim_race_race_id
-JOIN {{ ref('dim_driver') }} d ON d.driver_id = f.dim_driver_driver_id
-```
-
-</details>
-
-#### Validácia výsledkov
-
-Správnosť dát kontrolujeme testami, ktoré sa spúšťajú príkazom `dbt test`. Projekt obsahuje spolu **54 testov**:
-
-| Typ testu | Počet | Čo overuje |
-|---|---|---|
-| `not_null` | 33 | kľúče a povinné stĺpce neobsahujú `NULL` |
-| `unique` | 15 | hodnoty primárnych kľúčov sa neopakujú |
-| `relationships` | 4 | každý cudzí kľúč vo fakte existuje v príslušnej dimenzii |
-| `accepted_values` | 1 | `status_group` obsahuje len hodnoty `Finished`, `Lapped`, `Did not finish` |
-| singulárny test | 1 | faktová tabuľka je úplná a bez duplicít |
-
-Generické testy sú definované v YAML súboroch v priečinku `models/`. Testy gold vrstvy sú v súbore `models/marts/marts.yml`:
-
-```yaml
-- name: fact_race_result
-  columns:
-    - name: dim_race_race_id
-      data_tests:
-        - not_null
-        - relationships:
-            arguments:
-              to: ref('dim_race')
-              field: race_id
-```
-
-**Singulárny test** `tests/assert_fact_rows_equals_results.sql` overuje úplnosť a jedinečnosť faktovej tabuľky. Test je úspešný, ak nevráti žiadny riadok:
-
-```sql
-(
-    SELECT result_id FROM {{ ref('stg_results') }}
-    EXCEPT
-    SELECT result_id FROM {{ ref('fact_race_result') }}
-)
-UNION ALL
-(
-    SELECT result_id FROM {{ ref('fact_race_result') }}
-    GROUP BY result_id HAVING COUNT(*) > 1
-)
-```
-
-Prvá časť hľadá výsledky zo staging vrstvy, ktoré sa vo fakte nenachádzajú (napríklad kvôli chýbajúcemu záznamu v dimenzii). Druhá časť hľadá duplicitné hodnoty `result_id` vo fakte, teda porušenie zrnitosti.
+| base | zoberie výsledky a doplní okruh, sezónu a názov statusu |
+| pit, laps | spočítajú zastávky a kolá jazdca v preteku (počet a trvanie zastávok, priemerný čas kola, vedené kolá) |
+| joined | pripojí kvalifikáciu a poradie v šampionáte |
+| windowed | dopočíta window functions |
 
 ### 3.3 Transform
-
-Transformačné kroky sú implementované v dbt modeloch. Staging modely (silver) čistia a pretypúvajú dáta, modely gold vrstvy z nich tvoria dimenzionálny model.
 
 #### 3.3.1 Čistenie dát
 
 | Problém | Riešenie | Kde |
 |---|---|---|
-| Chýbajúce hodnoty zapísané ako `\N` | parameter `NULL '\N'` v príkaze `\copy` | `ingestion/` |
-| Nadbytočné medzery v texte | `TRIM(...)` | staging modely |
-| Nejednotná veľkosť písmen v kódoch | `UPPER(...)` pre kód jazdca, `position_text`, `status` | `stg_drivers`, `stg_results`, standings |
-| Záznamy bez kľúča | `WHERE ... IS NOT NULL` | všetky staging modely |
-| Neplatný formát časov | validácia regulárnym výrazom, inak `NULL` | `stg_results`, `stg_qualifying` |
-| Chýbajúce textové atribúty v dimenziách | `COALESCE(..., 'unknown')` | `dim_driver`, `dim_constructor` |
-| Zlúčenie detailných statusov do skupín | `CASE` výraz `status_group` | `fact_race_result` |
-
-Čistenie textu v `stg_drivers`:
-
-```sql
-SELECT  driverid::INT AS driver_id,
-        TRIM(driverref) AS driver_ref,
-        UPPER(TRIM(code)) AS driver_code,
-        TRIM(forename) || ' ' || TRIM(surname) AS full_name
-        -- ...
-FROM source
-WHERE rn = 1 AND driverid IS NOT NULL
-```
-
-Zaradenie výsledku do skupiny podľa statusu (`fact_race_result`):
+| Chýbajúce hodnoty zapísané ako `\N` | `NULL '\N'` v `\copy` | `ingestion/` |
+| Nadbytočné medzery, nejednotná veľkosť písmen | `TRIM`, `UPPER` | staging modely |
+| Záznamy bez kľúča | `WHERE ... IS NOT NULL` | staging modely |
+| Neplatný formát časov | regulárny výraz, inak `NULL` | `stg_results`, `stg_qualifying` |
+| Chýbajúce textové atribúty | `COALESCE(..., 'unknown')` | dimenzie |
+| Detailné statusy | `CASE` výraz `status_group` | `fact_race_result` |
 
 ```sql
 CASE
@@ -623,42 +245,15 @@ CASE
 END AS status_group
 ```
 
-Statusy typu `+1 Lap` alebo `+2 Laps` označujú jazdca, ktorý dokončil preteky s odstupom jedného či viacerých kôl. Všetky ostatné statusy okrem `Finished` (technická porucha, kolízia, diskvalifikácia a podobne) patria do skupiny `Did not finish`.
-
-Kódovanie sme overili kontrolným dotazom nad `dim_circuit`, ktorý nenašiel žiadne poškodené znaky.
+Statusy `+1 Lap`, `+2 Laps` označujú jazdca, ktorý dokončil s odstupom kôl. Všetky ostatné statusy okrem `Finished` patria do skupiny `Did not finish`.
 
 #### 3.3.2 Deduplikácia
 
-Bronze tabuľky môžu obsahovať viac záznamov s rovnakým kľúčom, napríklad pri opakovanom spustení importu. Staging modely preto ponechajú vždy najnovšie načítaný záznam:
+Bronze tabuľky môžu pri opakovanom importe obsahovať duplicity, preto každý staging model ponechá najnovšie načítaný záznam pre kľúč: `ROW_NUMBER() OVER (PARTITION BY <kľúč> ORDER BY _loaded_at DESC)` a filter `rn = 1`. Pri `lap_times` a `pit_stops` je kľúč zložený (`raceid, driverid, lap`).
 
-```sql
-WITH source AS (
-    SELECT *, ROW_NUMBER() OVER (
-        PARTITION BY raceid, driverid, stop
-        ORDER BY _loaded_at DESC
-    ) AS rn
-    FROM {{ source('bronze', 'pit_stops') }}
-)
-SELECT ...
-FROM source
-WHERE rn = 1
-```
+#### 3.3.3 Pretypovanie
 
-Kľúč v `PARTITION BY` zodpovedá prirodzenému kľúču tabuľky. Pri tabuľkách s jednoduchým primárnym kľúčom (napríklad `resultid`) je to jediný stĺpec, pri `lap_times` a `pit_stops` ide o zložený kľúč (`raceid, driverid, lap` alebo `raceid, driverid, stop`). Prehľad kľúčov je v tabuľke v kapitole 3.1.
-
-Správnosť kľúča je dôležitá. V počiatočnej verzii `stg_pit_stops` chýbal stĺpec `stop` v `PARTITION BY`, takže zo všetkých zastávok jazdca v preteku zostala len jedna a metrika `pit_stop_count` bola vo fakte vždy 1. Chybu sme odhalili kontrolným dotazom `SELECT MAX(pit_stop_count) FROM dbt_gold.fact_race_result`. Po oprave kľúča vracia dotaz hodnotu 6.
-
-#### 3.3.3 Pretypovanie (casty)
-
-Staging modely explicitne pretypúvajú každý stĺpec, aby mali dáta v ďalších vrstvách definovaný dátový typ:
-
-| Typ | Použitie | Príklad |
-|---|---|---|
-| `::INT`, `::BIGINT` | identifikátory, počty, milisekundy | `raceid::INT`, `milliseconds::BIGINT` |
-| `::NUMERIC(p,s)` | body, súradnice, rýchlosť | `points::NUMERIC(6,2)` |
-| `::DATE`, `::TIME` | dátum a čas pretekov | `date::DATE`, `time::TIME` |
-
-Časy kôl a kvalifikácie sú v zdroji textové (napríklad `1:27.452`). Na výpočty ich prevádzame na milisekundy. Najprv regulárny výraz overí tvar `minúty:sekundy.tisíciny`, až potom sa text rozloží funkciou `SPLIT_PART` a prepočíta (`1:27.452` je 1 · 60 + 27,452 = 87,452 s, teda 87 452 ms):
+Staging modely pretypúvajú každý stĺpec (`::INT`, `::BIGINT`, `::NUMERIC(p,s)`, `::DATE`, `::TIME`). Časy kôl a kvalifikácie sú v zdroji text (`1:27.452`), preto ich po overení formátu regulárnym výrazom prevádzame na milisekundy (1 · 60 + 27,452 s = 87 452 ms):
 
 ```sql
 CASE
@@ -669,26 +264,13 @@ CASE
 END AS q1_ms
 ```
 
-Hodnota, ktorá nezodpovedá formátu (napríklad `NULL` pre jazdca, ktorý nepostúpil do ďalšieho segmentu), sa zmení na `NULL` a nespôsobí chybu pretypovania. Rovnaký postup používa `stg_results` pre `fastest_lap_time_ms` a `stg_qualifying` pre `q1_ms`, `q2_ms` a `q3_ms`.
-
-V gold vrstve pretypúvame výsledky agregácií, napríklad `COUNT(*)::INT`, `SUM(pit_duration_ms)::BIGINT` a `AVG(lap_time_ms)::INT`.
+Hodnota ktorá nezodpovedá formátu sa zmení na `NULL` a nebude spôsobovať chybu. Rovnaký postup používa `stg_results` pre `fastest_lap_time_ms`.
 
 #### 3.3.4 Tvorba dimenzií a SCD
 
-Dimenzie sú v dbt materializované ako tabuľky (`+materialized: table` pre priečinok `marts`) a pri každom behu `dbt run` sa prebudujú zo staging vrstvy. Použité typy SCD:
+Dimenzie sú materializované ako tabuľky a pri každom `dbt run` sa prebudujú zo staging vrstvy. `dim_circuit`, `dim_constructor` a `dim_driver` tak zodpovedajú **SCD Typu 1**, `dim_race` je **Typ 0**. Dimenzie neobsahujú žiadne stĺpce (napr. `valid_from`, `valid_to`, `is_current`...), ktoré by vyžadoval Typ 2.
 
-| Dimenzia | Typ SCD | Implementácia |
-|---|---|---|
-| `dim_race` | Typ 0 | atribúty pretekov sú odvodené z ukončených udalostí a nemenia sa, dimenzia neobsahuje stĺpce na sledovanie zmien |
-| `dim_circuit` | Typ 1 | pri zmene údaju v zdroji sa pri ďalšom behu prepíše nová hodnota |
-| `dim_constructor` | Typ 1 | rovnako, prepísanie hodnoty |
-| `dim_driver` | Typ 1 | rovnako, prepísanie hodnoty |
-
-Pri Type 1 sa história nezachováva. Dimenzie preto neobsahujú stĺpce `valid_from`, `valid_to` ani `is_current`, ktoré by sme potrebovali pri Type 2 (v dbt by sa realizoval cez snapshot). Zdôvodnenie výberu je v kapitole 2.4.
-
-#### 3.3.5 Window functions vo faktovej tabuľke
-
-Faktová tabuľka počíta tri odvodené metriky pomocou window functions v CTE `windowed`:
+#### 3.3.5 Window funkcie vo faktovej tabuľke
 
 ```sql
 windowed AS (
@@ -713,42 +295,13 @@ windowed AS (
 )
 ```
 
-| Metrika | Funkcia | Partícia | Poradie | Význam |
-|---|---|---|---|---|
-| `season_points_cum` | `SUM() OVER` | jazdec a sezóna | kolo, `result_id` | priebežný súčet bodov jazdca od začiatku sezóny po aktuálne preteky |
-| `standing_position_change` | `LAG() OVER` | jazdec a sezóna | kolo, `result_id` | pozícia v šampionáte po predchádzajúcich pretekoch mínus aktuálna pozícia, kladná hodnota znamená zlepšenie |
-| `driver_race_number` | `ROW_NUMBER() OVER` | jazdec | dátum, `race_id`, `result_id` | koľký pretek v kariére jazdec absolvoval |
+| Metrika | Funkcia | Význam |
+|---|---|---|
+| `season_points_cum` | `SUM() OVER` | priebežný súčet bodov jazdca od začiatku sezóny |
+| `standing_position_change` | `LAG() OVER` | pozícia po predchádzajúcich pretekoch mínus aktuálna, kladná hodnota znamená zlepšenie, v prvom preteku sezóny je `NULL` |
+| `driver_race_number` | `ROW_NUMBER() OVER` | koľký pretek v kariére jazdec absolvoval |
 
-Partícia (`PARTITION BY`) určuje, v rámci akej skupiny sa funkcia počíta (pre každého jazdca zvlášť, pri prvých dvoch metrikách aj pre každú sezónu zvlášť). Poradie (`ORDER BY`) určuje, v akom slede sa riadky spracúvajú. Stĺpec `result_id` je v poradí uvedený ako posledný, aby bol výsledok deterministický aj pri zhode v kole alebo dátume.
-
-Pri prvých pretekoch jazdca v sezóne nie je predchádzajúca pozícia známa, preto je hodnota `standing_position_change` `NULL`.
-
-### 3.4 Výsledky behu a použité verzie
-
-Projekt sme spustili v nasledujúcom prostredí:
-
-| Komponent | Verzia |
-|---|---|
-| dbt Core | 1.13.0-b1 (beta) |
-| dbt-postgres | 1.11.0 |
-| Databáza | PostgreSQL |
-
-Príkaz `dbt run` úspešne vytvoril všetkých 23 modelov (13 staging, 5 gold a 5 reporting) a príkaz `dbt test` úspešne vykonal všetkých 54 testov bez varovaní.
-
-```
-Done. PASS=23 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=23
-Done. PASS=54 WARN=0 ERROR=0 SKIP=0 NO-OP=0 REUSED=0 TOTAL=54
-```
-
-Počty riadkov v gold vrstve:
-
-| Tabuľka | Počet riadkov |
-|---|---|
-| `dim_circuit` | 77 |
-| `dim_constructor` | 211 |
-| `dim_driver` | 853 |
-| `dim_race` | 1 058 |
-| `fact_race_result` | 25 220 |
+`PARTITION BY` určuje skupinu, v rámci ktorej sa funkcia počíta, `ORDER BY` poradie riadkov. Stĺpec `result_id` je v poradí posledný, aby bol výsledok deterministický.
 
 ---
 
