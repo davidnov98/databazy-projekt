@@ -1,13 +1,4 @@
-Formula F1 zavody DBT
-# Dataset
-[Formula F1](https://github.com/rfordatascience/tidytuesday/tree/main/data/2021/2021-09-07)
-
-
 # Formula 1: dimenzionálny model a ELT proces v dbt
-
-Projekt z predmetu Databázové systémy, Univerzita Konštantína filozofa v Nitre (UKF).
-
-**Autori:** Andrej Denko, David Novotný
 
 ## Obsah
 
@@ -307,19 +298,13 @@ windowed AS (
 
 ## 4. Vizualizácia dát
 
-Vizualizácie vychádzajú z reportovacích modelov dbt v schéme `dbt_reporting`, ktoré sú postavené nad faktovou tabuľkou a dimenziami v gold vrstve. Dotazy sme spúšťali v nástroji pgAdmin 4 (Query Tool), grafy sme vytvorili pomocou jeho funkcie Graph Visualiser a exportovali ich ako obrázky PNG. Obrázky aj SQL dotazy sú súčasťou repozitára v priečinku `formula_dbt/analyses/`, všetky dotazy sú v súbore `analytic_queries.sql`.
+Vizualizácie vychádzajú z reportovacích modelov v schéme `dbt_reporting`. Dotazy sme spúšťali v pgAdmin 4 pomocou Query Tool a grafy sme vytvorili pomocou Graph Visualiser a exportovali ako PNG. Obrázky aj dotazy sú v `formula_dbt/analyses/`, všetky dotazy sú v jednom súbore `analytic_queries.sql`.
 
-Dataset pochádza zo septembra 2021, preto je sezóna 2021 v ňom neúplná a končí 13. kolom. Týka sa to najmä vizualizácií 4.4 až 4.6, v ktorých sa sezóna 2021 vyskytuje. Hodnoty v interpretáciách sú odčítané z grafov, a preto sú približné.
+Dataset pochádza zo septembra 2021, preto je sezóna 2021 v ňom neúplná a končí 13. kolom.
 
-### 4.1 Najúspešnejší konštruktéri
+### 4.1 Najúspešnejšie tímy
 
-**Otázka:** Ktoré tímy majú v histórii Formuly 1 najviac víťazstiev?
-
-**Zdroj dát:** `rpt_constructor_wins`
-
-**Definícia:** Víťazstvom je výsledok na 1. mieste. Pre konštruktéra sa počíta počet rôznych pretekov, ktoré vyhral niektorý z jeho jazdcov.
-
-**SQL dotaz:**
+**Otázka:** Ktoré tímy majú najviac víťazstiev?
 
 ```sql
 SELECT constructor_name, wins
@@ -328,23 +313,17 @@ ORDER BY wins DESC
 LIMIT 10;
 ```
 
-**Graf:**
+![Víťazstvá tímov](formula_dbt/analyses/rpt_constructor_wins.png)
 
-![Víťazstvá konštruktérov](formula_dbt/analyses/rpt_constructor_wins.png)
+*Obrázok 4: Desať tímov s najvyšším počtom víťazstiev.*
 
-*Obrázok 4: Desať konštruktérov s najvyšším počtom víťazstiev.*
-
-**Interpretácia:** Graf zobrazuje desať tímov s najvyšším počtom víťazstiev. Najúspešnejšie je Ferrari s približne 240 víťazstvami, s odstupom nasleduje McLaren (približne 180). Mercedes a Williams majú podobný počet (približne 115 až 120), za nimi je Red Bull (približne 70). Zvyšných päť tímov (Team Lotus, Renault, Benetton, Tyrrell a Brabham) dosiahlo menej ako 50 víťazstiev. Ferrari je jediný tím, ktorý štartuje v šampionáte nepretržite od jeho vzniku v roku 1950, čo čiastočne vysvetľuje jeho náskok. Mercedes a Red Bull sa v šampionáte objavili neskôr, takže svoje počty dosiahli za kratšie obdobie.
+**Interpretácia:** Najúspešnejšie je Ferrari s 238 víťazstvami, po ňom nasleduje McLaren s 178 víťazstvami. Mercedes a Williams majú podobný počet (119 a 114), po nich Red Bull so 72. Ostatní z desiatky (Team Lotus, Renault, Benetton, Tyrrell, Brabham) majú menej ako 50 víťazstiev. Ferrari štartuje v šampionáte nepretržite od roku 1950, čo čiastočne vysvetľuje jeho náskok. Mercedes a Red Bull sa v ňom objavili neskôr.
 
 ### 4.2 Víťazstvá podľa národnosti jazdcov
 
 **Otázka:** Z akých krajín pochádzajú víťazní jazdci?
 
-**Zdroj dát:** `rpt_wins_nationality`
-
-**Definícia:** Víťazstvom je výsledok na 1. mieste. Každý pretek sa pre národnosť víťaza počíta najviac raz.
-
-**SQL dotaz:** Dotaz používa window function `RANK()` na zoradenie národností podľa počtu víťazstiev. Šesť najúspešnejších národností ponechá a všetky ostatné spojí do kategórie `Other`.
+Dotaz používa window function `RANK()`, ponechá šesť najúspešnejších národností a ostatné spojí do kategórie `Other`.
 
 ```sql
 WITH ranked AS (
@@ -363,23 +342,15 @@ GROUP BY nationality
 ORDER BY wins DESC;
 ```
 
-**Graf:**
-
 ![Víťazstvá podľa národnosti](formula_dbt/analyses/rpt_wins_nationality.png)
 
 *Obrázok 5: Podiel víťazstiev podľa národnosti jazdcov.*
 
-**Interpretácia:** Najväčší samostatný podiel víťazstiev majú britskí jazdci (približne 29 %), nasledujú nemeckí (približne 17 %), brazílski (približne 10 %), francúzski (približne 8 %), fínski (približne 5 %) a talianski jazdci (približne 4 %). Kategória `Other` (približne 28 %) zahŕňa všetky zvyšné národnosti. Výsledok je výrazne ovplyvnený niekoľkými mimoriadne úspešnými jazdcami z Británie a Nemecka, ktorí dosiahli desiatky víťazstiev.
+**Interpretácia:** Najväčší samostatný podiel majú britskí jazdci (303 = ~29%), nasledujú nemeckí (179 = ~17%), brazílski (101 = ~10%), francúzski (81 = ~8%), fínski (56 = ~5%) a talianski jazdci (43 = ~4%). Kategória `Other` (287 = ~28%) zahŕňa všetky zvyšné národnosti. Výsledok je výrazne ovplyvnený niekoľkými mimoriadne úspešnými jazdcami z Británie a Nemecka.
 
 ### 4.3 Vek víťazov
 
 **Otázka:** V akom veku jazdci vyhrávajú preteky?
-
-**Zdroj dát:** `rpt_winner_age`
-
-**Definícia:** Model obsahuje len víťazov pretekov. Vek sa určuje v celých rokoch ku dňu pretekov a zaraďuje sa do skupín po piatich rokoch.
-
-**SQL dotaz:**
 
 ```sql
 SELECT age_group, COUNT(DISTINCT race_id) AS wins
@@ -388,23 +359,15 @@ GROUP BY age_group, age_group_order
 ORDER BY age_group_order;
 ```
 
-**Graf:**
-
 ![Vek víťazov](formula_dbt/analyses/rpt_winner_age.png)
 
 *Obrázok 6: Počet víťazstiev podľa vekovej skupiny víťaza v deň pretekov.*
 
-**Interpretácia:** Najviac pretekov vyhrali jazdci vo veku 26 až 30 rokov (približne 390 víťazstiev) a 31 až 35 rokov (približne 375). Spolu tvoria približne tri štvrtiny všetkých víťazstiev. Mladší jazdci vo veku 21 až 25 rokov vyhrali približne 145 pretekov a víťazstvá jazdcov mladších ako 21 rokov sú len ojedinelé. Staršie vekové skupiny sú menej početné (36 až 40 rokov približne 100 víťazstiev, 41 a viac približne 30). Z grafu vyplýva, že jazdci dosahujú najlepšie výsledky vo veku okolo 30 rokov, keď majú dostatok skúseností a zároveň stále vysokú fyzickú výkonnosť.
+**Interpretácia:** Najviac pretekov vyhrali jazdci vo veku 26 až 30 rokov (393) a 31 až 35 rokov (377), spolu približne tri štvrtiny všetkých víťazstiev. Jazdci vo veku 21 až 25 rokov vyhrali 145 pretekov, víťazstiev jazdcov mladších ako 21 rokov je len 4. Staršie skupiny sú menej početné - 36 až 40 rokov má 102 víťazstiev a 41 a viac len 30). Štatisticky teda jazdci dosahujú najlepšie výsledky vo veku okolo 30 rokov.
 
-### 4.4 Podiel nedokončených pretekov podľa dekád
+### 4.4 Podiel nedokončených štartov podľa dekád
 
 **Otázka:** Ako sa v čase mení podiel štartov, v ktorých jazdec pretek nedokončil?
-
-**Zdroj dát:** `rpt_race_not_finished_decade`
-
-**Definícia:** Percento je podiel nedokončených štartov (`status_group = 'Did not finish'`) na všetkých štartoch v danej dekáde. Jazdci, ktorí dokončili s odstupom kôl, sa považujú za jazdcov, ktorí pretek dokončili. Do štartov sa nezapočítavajú výsledky `Did not qualify`, `Did not prequalify` a `Withdrew`.
-
-**SQL dotaz:**
 
 ```sql
 SELECT season_decade, dnf_percentage
@@ -412,21 +375,17 @@ FROM dbt_reporting.rpt_race_not_finished_decade
 ORDER BY season_decade;
 ```
 
-**Graf:**
-
-![Podiel nedokončených pretekov](formula_dbt/analyses/rpt_race_not_finished_decade.png)
+![Podiel nedokončených štartov](formula_dbt/analyses/rpt_race_not_finished_decade.png)
 
 *Obrázok 7: Podiel nedokončených štartov podľa dekád (v percentách).*
 
-**Interpretácia:** V dekádach 1950 až 1990 neskončil približne každý druhý štart nedokončením (hodnoty medzi 48 % a 50 %), v 80. rokoch podiel vzrástol na približne 56 %. Od 90. rokov podiel výrazne klesá: v 2000. rokoch na približne 32 %, v 2010. rokoch na približne 19 % a v dekáde 2020 na približne 15 %. Pokles pravdepodobne súvisí s vyššou spoľahlivosťou áut a s vývojom bezpečnosti, graf však príčiny priamo nepreukazuje. Posledná dekáda zahŕňa len sezónu 2020 a časť sezóny 2021, preto je jej hodnota menej spoľahlivá ako hodnoty predchádzajúcich dekád.
+**Interpretácia:** V dekádach 1950 až 1990 sa nedokončil približne každý druhý štart (~49%), v 80. rokoch sa podiel zvýšil na približne 56%. Od 90. rokov výrazne klesá: v 2000. rokoch poklesol na približne 32%, v 2010. rokoch na približne 19% a v dekáde 2020 na približne 15%. Pokles pravdepodobne súvisí s vyššou spoľahlivosťou moderných áut a vývojom bezpečnosti. Posledná dekáda zahŕňa len sezónu 2020 a časť 2021, a preto je menej spoľahlivá.
 
 ### 4.5 Priebeh bodov: Verstappen a Hamilton v sezóne 2021
 
-**Otázka:** Ako sa počas sezóny 2021 vyvíjal súboj Maxa Verstappena a Lewisa Hamiltona o titul?
+**Otázka:** Ako sa počas sezóny 2021 vyvíjal súboj Maxa Verstappena a Lewisa Hamiltona?
 
-**Zdroj dát:** `rpt_points_progress`, stĺpec `season_points_cum` (kumulatívne body vypočítané window function `SUM() OVER` vo faktovej tabuľke)
-
-**SQL dotaz:**
+Dotaz používa metriku `season_points_cum` (window function `SUM() OVER` vo faktovej tabuľke).
 
 ```sql
 SELECT  round_number,
@@ -440,21 +399,17 @@ GROUP BY round_number
 ORDER BY round_number;
 ```
 
-**Graf:**
-
 ![Priebeh bodov v sezóne 2021](formula_dbt/analyses/rpt_points_progress_hamilton_verstappen_2021.png)
 
 *Obrázok 8: Kumulatívne body jazdcov v sezóne 2021 po jednotlivých kolách (1. až 13. kolo).*
 
-**Interpretácia:** Graf zobrazuje súčet bodov jazdcov po každom kole. Na začiatku sezóny viedol Hamilton (po 1. kole približne 25 bodov oproti 18), v prvých štyroch kolách si udržiaval mierny náskok. Od 5. kola je vpredu Verstappen a najväčší rozdiel medzi jazdcami je okolo 9. kola (približne 180 oproti 150 bodom). V ďalších kolách Hamilton stratu stiahol a okolo 12. kola sú jazdci takmer vyrovnaní (približne 200 bodov). Po 13. kole vedie Verstappen len minimálne (približne 224 oproti 221 bodom), čo ukazuje mimoriadne tesný priebeh súboja.
+**Interpretácia:** Na začiatku sezóny viedol Hamilton (po 1. kole 25 bodov oproti 18) a náskok si udržal do 4. kola. Od 5. kola vedie Verstappen, najväčší rozdiel je v 9. kole (182 oproti 150 bodom). Hamilton potom stratu stiahol a v 12. kole sú jazdci takmer vyrovnaní (199.5 oproti 202.5 bodom). Po 13. kole vedie Verstappen len minimálne (224.5 oproti 221.5 bodom).
 
 ### 4.6 Kumulatívne body Verstappena a Hamiltona v rokoch 2016 až 2021
 
-**Otázka:** Ako sa v posledných rokoch vyvíjal celkový počet bodov dvoch najvýraznejších jazdcov?
+**Otázka:** Ako sa v posledných rokoch vyvíjal celkový počet bodov týchto dvoch jazdcov?
 
-**Zdroj dát:** `rpt_points_progress`, stĺpec `season_points_cum`
-
-**SQL dotaz:** Najprv sa pre každú sezónu určí konečný počet bodov jazdca (maximum kumulatívnych bodov v sezóne). Potom window function `SUM() OVER` tieto hodnoty sčíta naprieč sezónami.
+Dotaz najprv určí konečný počet bodov jazdca v sezóne (maximum `season_points_cum`) a window function `SUM() OVER` ich sčíta naprieč sezónami.
 
 ```sql
 WITH season_total AS (
@@ -474,90 +429,56 @@ FROM season_total
 ORDER BY season_year;
 ```
 
-**Graf:**
-
 ![Kumulatívne body 2016 až 2021](formula_dbt/analyses/rpt_points_progress_hamilton_verstappen_cumsum_2016to2021.png)
 
 *Obrázok 9: Kumulatívny počet bodov jazdcov v rokoch 2016 až 2021.*
 
-**Interpretácia:** Hamilton má počas celého sledovaného obdobia viac bodov ako Verstappen. Na konci sezóny 2016 mal približne 380 bodov oproti približne 200 bodom Verstappena a do roku 2021 jeho súčet vzrástol na približne 2 130 bodov, zatiaľ čo Verstappen dosiahol približne 1 330. Rozdiel medzi jazdcami sa od roku 2019 pohybuje okolo 700 až 800 bodov. Hodnoty za rok 2021 zahŕňajú len prvých 13 kôl, takže konečné súčty oboch jazdcov by boli vyššie.
+**Interpretácia:** Hamilton má počas celého obdobia viac bodov ako Verstappen. Na konci sezóny 2016 mal Hamilton 380 bodov oproti Verstappenovým 204 a do roku 2021 sa jeho súčet zvýšil na 2132.5 bodov, zatiaľ čo Verstappen dosiahol 1337.5. Rozdiel sa od roku 2019 pohybuje okolo 700 až 800 bodov. Hodnoty z roku 2021 zahŕňajú len prvých 13 kôl.
 
 ---
 
 ## 5. Štruktúra repozitára
 
-Repozitár obsahuje dbt projekt v priečinku `formula_dbt/`, diagramy v priečinku `diagram/` a dokumentáciu v súbore `README.md`:
-
 ```
 databazy-projekt/
 ├── README.md                          # dokumentácia projektu
-├── .gitignore
-├── diagram/                           # diagramy
-│   ├── Formula_dbt_model_povodny.png  # ERD pôvodnej štruktúry
-│   ├── Formula_dbt_model_star.png     # STAR schéma
-│   ├── lineage_graph.png              # lineage graf dbt projektu
-│   └── *.mwb                          # zdrojové súbory modelov (MySQL Workbench)
+├── diagram/                           # ERD, STAR schéma, lineage graf
 └── formula_dbt/                       # dbt projekt
-    ├── dbt_project.yml                # hlavný konfiguračný súbor projektu a materializácií
-    ├── analyses/                      # analytické dotazy a grafy exportované z pgAdmin
-    │   ├── analytic_queries.sql       # SQL dotazy použité pre vizualizácie
-    │   └── *.png                      # grafy vizualizácií (6 súborov)
+    ├── dbt_project.yml                # konfigurácia projektu a materializácií
+    ├── analyses/                      # analytic_queries.sql a grafy (PNG)
     ├── models/
-    │   ├── sources.yml                # definícia zdrojových tabuliek (bronze)
-    │   ├── staging/                   # silver vrstva: 13 staging modelov (stg_*)
-    │   ├── marts/                     # gold vrstva: dimenzie, faktová tabuľka, testy
-    │   │   ├── dim_circuit.sql
-    │   │   ├── dim_constructor.sql
-    │   │   ├── dim_driver.sql
-    │   │   ├── dim_race.sql
-    │   │   ├── fact_race_result.sql
-    │   │   └── marts.yml              # testy dimenzií a faktovej tabuľky
-    │   └── reporting/                 # reportovacie modely
-    │       ├── rpt_constructor_wins.sql
-    │       ├── rpt_points_progress.sql
-    │       ├── rpt_race_not_finished_decade.sql
-    │       ├── rpt_winner_age.sql
-    │       └── rpt_wins_nationality.sql
-    ├── tests/                         # singulárne dbt testy
-    │   └── assert_fact_rows_equals_results.sql
-    └── ingestion/                     # SQL import zdrojových dát do bronze vrstvy cez \copy
-        └── data/                      # zdrojové CSV súbory (13 súborov)
+    │   ├── sources.yml                # zdrojové tabuľky (bronze)
+    │   ├── staging/                   # silver vrstva: staging modely (stg_*)
+    │   ├── marts/                     # gold vrstva: dimenzie, fakt, testy (marts.yml)
+    │   └── reporting/                 # reportovacie modely (rpt_*)
+    ├── tests/                         # singulárny test
+    └── ingestion/                     # import do bronze vrstvy cez \copy
+        └── data/                      # zdrojové CSV súbory
 ```
 
-Priečinky `target/` a `logs/` vytvára dbt pri behu a sú vylúčené súborom `.gitignore`.
+---
 
-### 5.1 Spustenie projektu
+## 5.1 Spustenie projektu
 
-Predpoklady: nainštalovaný PostgreSQL, klient `psql` a Python s balíkom `dbt-postgres`.
+Pred spustením je potrebné mať nainštalovaný PostgreSQL, klient psql a Python s balíkom dbt-postgres.
 
-1. Naklonujte repozitár:
-   ```
-   git clone https://github.com/davidnov98/databazy-projekt.git
-   ```
-2. V PostgreSQL vytvorte databázu `formula_dbt`.
-3. Spustite import dát do bronze vrstvy v nástroji `psql` z priečinka `formula_dbt/ingestion/` (skript načíta CSV zo zložky `data/`).
-4. Vytvorte súbor `profiles.yml` (nachádza sa mimo repozitára, v domovskom adresári používateľa v priečinku `.dbt`) s profilom `formula_dbt`:
-   ```yaml
-   formula_dbt:
-     target: dev
-     outputs:
-       dev:
-         type: postgres
-         host: localhost
-         port: 5432
-         user: <používateľ>
-         password: <heslo>
-         dbname: formula_dbt
-         schema: dbt
-         threads: 1
-   ```
-5. Z priečinka `formula_dbt/` spustite modely a testy:
-   ```
-   dbt run
-   dbt test
-   ```
+V koreni repozitára je najprv potrebné spustiť dbt init formula_dbt. Pripojenie je možné overiť pomocou dbt debug
+Z priečinka ingestion je nutné spustiť import.bat, ktorý vytvorí potrebnú štruktúru a importuje dáta do postgre
+Následne stačí spustiť z koreňa repozitára dbt build
+Pre testovanie sa používa príkaz dbt test
 
-Projekt bol vyvíjaný a testovaný s dbt Core 1.13.0-b1 a dbt-postgres 1.11.0.
+---
+
+## Vyhlásenie o použití AI
+
+Pri vypracovaní projektu bol použitý Claude Sonnet 5.5 na vytvorenie základnej štruktúry README, na pomoc s tvorením window funkcií, na názor pri volení SCD typov a optimalizáciu rýchlosti generovania faktovej tabuľky (uvedené nižšie).
+
+```
+{{ config(
+    pre_hook="SET enable_nestloop = off",
+    post_hook="RESET enable_nestloop"
+) }}
+```
 
 ---
 
@@ -565,5 +486,3 @@ Projekt bol vyvíjaný a testovaný s dbt Core 1.13.0-b1 a dbt-postgres 1.11.0.
 
 - Andrej Denko
 - David Novotný
-
-Projekt vznikol v rámci predmetu Databázové systémy na Univerzite Konštantína filozofa v Nitre (UKF).
